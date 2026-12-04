@@ -211,7 +211,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
       <label><span>Sort by</span><select name="sort"><?php foreach ($sortOptions as $v => $label): ?><option value="<?= h($v) ?>" <?= $sort === $v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
       <fieldset class="diet-filters" id="dietary-filters" aria-describedby="diet-help">
         <legend>Dietary filters</legend>
-        <p id="diet-help">Matches reviewed recipes as written. A filter match is not a free-from guarantee. Check product labels and avoid cross-contact.</p>
+        <p id="diet-help">Matches reviewed recipes as written. If you need dairy-free food or have coeliac disease, check product labels and avoid cross-contact. A match is not a free-from guarantee.</p>
         <div class="allergen-checkboxes">
           <?php foreach ($dietOptions as $code => $label): ?><label class="allergen-tick"><input type="checkbox" name="diet[]" value="<?= h($code) ?>" <?= in_array($code, $diets, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label><?php endforeach; ?>
         </div>

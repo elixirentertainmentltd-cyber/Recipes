@@ -86,8 +86,8 @@ function allergen_matches(array $recipe, array $avoid): bool
 function dietary_filters(): array
 {
     return [
-        'dairy-free' => 'Dairy-free: no milk ingredients listed',
-        'gluten-free' => 'Gluten-free / coeliac: no gluten cereals listed',
+        'dairy-free' => 'Milk ingredients not listed',
+        'gluten-free' => 'Gluten-containing cereals not listed',
         'egg-free' => 'Eggs not listed',
         'nut-free' => 'Peanuts and tree nuts not listed',
         'soya-free' => 'Soya not listed',
