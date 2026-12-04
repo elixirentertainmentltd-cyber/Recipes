@@ -46,6 +46,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if ($sessionTerms || isset($_SESSION['recipe_exclusion_notice'])) $next['use_exclusions'] = '1';
     // Focus the next entry after Add, but send Find to the results.
     $anchor = $action === 'add' || is_string($remove) || $action === 'clear-ingredients' ? 'ingredient-entry' : 'recipe-results';
+    if ($anchor === 'ingredient-entry') $next['finder_open'] = '1';
     header('Location: /' . ($next ? '?' . http_build_query($next, '', '&', PHP_QUERY_RFC3986) : '') . '#' . $anchor, true, 303);
     exit;
 }
@@ -164,7 +165,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=7-finder">
+  <link rel="stylesheet" href="/styles.css?v=8-recipe-library">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -190,8 +191,8 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
     </div>
     <div class="hero-stage reveal">
       <?php if ($featured): ?>
-      <a class="featured-recipe" href="<?= h(recipe_url($featured)) ?>">
-        <div class="featured-media"><?php if (!empty($featured['image'])): ?><img src="<?= h($featured['image']) ?>" alt="<?= h($featured['title'] ?? '') ?>" fetchpriority="high"><?php else: ?><div class="recipe-placeholder"><span aria-hidden="true">✦</span><p>Something good is cooking.</p></div><?php endif; ?></div>
+      <a class="featured-recipe<?= empty($featured['image']) ? ' featured-text-only' : '' ?>" href="<?= h(recipe_url($featured)) ?>">
+        <?php if (!empty($featured['image'])): ?><div class="featured-media"><img src="<?= h($featured['image']) ?>" alt="" fetchpriority="high"></div><?php endif; ?>
         <div class="featured-copy"><p class="card-kicker"><?= $usingAllergies ? 'From your filtered results' : 'From the recipe book' ?></p><h2><?= h($featured['title'] ?? '') ?></h2><p><?= total_time($featured) ?> min · <?= h($featured['category'] ?? 'Recipe') ?></p><span class="text-link">Make this <span aria-hidden="true">↗</span></span></div>
       </a>
       <?php else: ?>
@@ -210,21 +211,25 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
     </div>
   </section>
 
-  <section class="recipes-section shell" id="recipes">
+  <section class="recipe-library-band" id="recipes"><div class="recipes-section shell" id="recipe-results" tabindex="-1">
     <div class="section-intro reveal" id="browse">
-      <p class="section-number">02 / Browse the recipe book</p>
-      <h2>What are we making?</h2>
-      <p>Find a proper lunch or dinner, then narrow it down to what works for you.</p>
+      <p class="section-number">The recipe book</p>
+      <h2>Find your next recipe</h2>
     </div>
 
-    <form class="recipe-filters reveal" method="post" action="/#recipes" id="recipe-finder">
+    <div class="recipe-library-tools">
+      <div class="meal-shortcuts" role="group" aria-label="Quick recipe searches">
+        <button type="submit" form="recipe-finder" name="finder_action" value="quick-dinner" <?= $browseValue === 'Dinner' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Dinner</button>
+        <button type="submit" form="recipe-finder" name="finder_action" value="quick-lunch" <?= $browseValue === 'Lunch' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Lunch</button>
+        <button type="submit" form="recipe-finder" name="finder_action" value="quick-30" <?= $time === '30' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>30 min or less</button>
+      </div>
+    </div>
+    <details class="finder-drawer" id="finder-drawer" <?= ($_GET['finder_open'] ?? '') === '1' ? 'open' : '' ?>>
+      <summary><span>Search &amp; filters<?php $selectedCount = count($diets) + count($avoid) + count($excludeTerms); if ($selectedCount): ?> <span class="selected-filters-count"><?= $selectedCount ?></span><?php endif; ?></span><span class="finder-drawer-icon" aria-hidden="true"></span></summary>
+    <form class="recipe-filters" method="post" action="/#recipes" id="recipe-finder">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <button hidden type="submit" name="finder_action" value="find">Submit recipe search</button>
-      <div class="meal-shortcuts" role="group" aria-label="Quick recipe searches">
-        <button type="submit" name="finder_action" value="quick-dinner" <?= $browseValue === 'Dinner' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Dinner</button>
-        <button type="submit" name="finder_action" value="quick-lunch" <?= $browseValue === 'Lunch' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Lunch</button>
-        <button type="submit" name="finder_action" value="quick-30" <?= $time === '30' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>30 min or less</button>
-      </div>
+
       <label class="search-field"><span>Search recipes</span><input type="search" name="q" data-finder-search maxlength="120" value="<?= h($q) ?>" placeholder="Try chicken traybake or chickpeas"></label>
       <label><span>Dish type</span><select name="browse"><option value="">Any dish type</option><?php foreach ($browseOptions['category'] as $item): $value = 'category:' . $item; ?><option value="<?= h($value) ?>" <?= $browse === $value ? 'selected' : '' ?>><?= h($item) ?></option><?php endforeach; ?></select></label>
       <label><span>Total time</span><select name="time"><option value="">Any time</option><?php foreach ($timeOptions as $v => $label): ?><option value="<?= h((string)$v) ?>" <?= $time === (string)$v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
@@ -240,7 +245,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
             <label class="diet-pill"><input type="checkbox" name="diet[]" value="<?= h($code) ?>" aria-label="<?= h($dietOptions[$code]) ?>" <?= in_array($code, $diets, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label>
           <?php endforeach; ?>
         </div></fieldset>
-        <p id="diet-help">Reviewed recipe ingredients only. Check labels and cross-contact for allergies or coeliac disease.</p>
+        <p id="diet-help">Based on the recipe’s ingredient list. Check labels and cross-contact for allergies or coeliac disease.</p>
       </div>
       <details class="allergy-filters" id="allergy-filters" <?= $usingAllergies || $usingTextExclusions || $useSessionTerms || in_array('soya-free', $diets, true) || in_array('sesame-free', $diets, true) ? 'open' : '' ?>>
         <summary>More ingredients to avoid<?= $avoid ? ' (' . count($avoid) . ' selected)' : '' ?></summary>
@@ -268,32 +273,37 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
       <div class="recipe-finder-actions"><button class="button button-primary" type="submit" name="finder_action" value="find">Find recipes</button>
       <?php if ($refined || $page > 1): ?><button type="submit" name="finder_action" value="clear-finder" class="button button-ghost">Clear filters</button><?php endif; ?></div>
     </form>
+    </details>
 
-    <?php if ($usingAllergies): ?><div class="filter-notice"><?= $invalidAvoid ? 'An ingredient filter was not recognised. No recipes are shown until it is corrected.' : 'Showing written recipe matches only for: ' . h(implode(', ', array_map(static fn($x) => $labels[$x], $avoid))) . '. Check product labels and preparation each time.' ?></div><?php endif; ?>
-    <?php if ($usingTextExclusions): ?><div class="filter-notice"><?= $invalidExclude ? 'An ingredient filter was not recognised. No recipes are shown until it is corrected.' : 'Hiding recipes that mention ' . count($excludeTerms) . ' selected ingredient' . (count($excludeTerms) === 1 ? '' : 's') . '. This text filter is not an allergy check.' ?></div><?php endif; ?>
-    <?php if ($invalidDiet): ?><div class="filter-notice">A dietary filter was not recognised. Clear filters and try again.</div><?php endif; ?>
-    <?php if (in_array('gluten-free', $diets, true)): ?><div class="filter-notice">For coeliac disease, check labels, use only oats labelled gluten free if you eat oats, and avoid cross-contact during preparation. <a href="https://www.coeliac.org.uk/living-with-coeliac-disease/food-and-drink/cooking-at-home/back-to-basics/">Coeliac UK guidance</a>.</div><?php endif; ?>
-    <p id="recipe-results" class="results-count" role="status" tabindex="-1"><?= number_format($resultCount) ?> recipe<?= $resultCount === 1 ? '' : 's' ?><?= $refined ? ' found' : ' in the recipe book' ?><?= $pageCount > 1 ? ' · Page ' . $page . ' of ' . $pageCount : '' ?></p>
+    <?php if ($usingAllergies): ?><p class="filter-notice"><?= $invalidAvoid ? 'An ingredient filter was not recognised. No recipes are shown until it is corrected.' : 'Showing written recipe matches only for: ' . h(implode(', ', array_map(static fn($x) => $labels[$x], $avoid))) . '. Check product labels and preparation each time.' ?></p><?php endif; ?>
+    <?php if ($usingTextExclusions): ?><p class="filter-notice"><?= $invalidExclude ? 'An ingredient filter was not recognised. No recipes are shown until it is corrected.' : 'Text filter active. Not an allergy check.' ?></p><?php endif; ?>
+    <?php if ($invalidDiet): ?><p class="filter-notice">A dietary filter was not recognised. Clear filters and try again.</p><?php endif; ?>
+    <?php if (in_array('gluten-free', $diets, true)): ?><p class="filter-notice">For coeliac disease, check labels, use only oats labelled gluten free if you eat oats, and avoid cross-contact during preparation. <a href="https://www.coeliac.org.uk/living-with-coeliac-disease/food-and-drink/cooking-at-home/back-to-basics/">Coeliac UK guidance</a>.</p><?php endif; ?>
+    <div class="recipe-result-meta">
+    <p class="results-count" role="status"><?= number_format($resultCount) ?> recipe<?= $resultCount === 1 ? '' : 's' ?><?= $refined ? ' found' : ' in the recipe book' ?><?= $pageCount > 1 ? ' · Page ' . $page . ' of ' . $pageCount : '' ?></p>
+      <?php if ($refined || $page > 1): ?><button type="submit" form="recipe-finder" name="finder_action" value="clear-finder" class="quiet-clear">Clear filters</button><?php endif; ?>
+    </div>
     <?php if (!$resultCount): ?>
       <div class="empty-state reveal"><span aria-hidden="true">🍳</span><h3><?= ($usingAllergies || $usingDiet) ? 'No reviewed matches for these choices.' : 'No recipes found yet.' ?></h3><p><?= ($usingAllergies || $usingDiet) ? 'Nothing reviewed matches all these choices. Try another dish type or cooking time without changing the ingredients you need to avoid.' : ($recipes ? 'Try a different search or clear your filters to explore the recipe book.' : 'The recipe book is getting started. Check back soon for something delicious.') ?></p><?php if ($recipes): ?><button form="recipe-finder" type="submit" name="finder_action" value="clear-finder" class="button button-primary">Clear filters</button><?php elseif (is_admin()): ?><a class="button button-primary" href="/admin.php">Add a recipe</a><?php endif; ?></div>
     <?php else: ?>
       <div class="recipe-grid">
       <?php foreach ($visibleRecipes as $recipe): ?>
-        <article class="recipe-card reveal">
-          <a class="recipe-card-media" href="<?= h(recipe_url($recipe)) ?>">
-            <?php if (!empty($recipe['image'])): ?><img src="<?= h($recipe['image']) ?>" alt="<?= h($recipe['title'] ?? '') ?>" loading="lazy"><?php else: ?><div class="recipe-placeholder"><span>✦</span></div><?php endif; ?>
-            <span class="recipe-category"><?= h($recipe['category'] ?? 'Recipe') ?></span>
-          </a>
+        <article class="recipe-card">
+          <?php if (!empty($recipe['image'])): ?>
+            <a class="recipe-card-media" href="<?= h(recipe_url($recipe)) ?>" tabindex="-1" aria-hidden="true"><img src="<?= h($recipe['image']) ?>" alt="" loading="lazy"></a>
+          <?php endif; ?>
           <div class="recipe-card-body">
-            <p class="card-kicker"><?= total_time($recipe) ?> min · <?= h((string) ($recipe['servings'] ?? '')) ?> servings</p>
+            <p class="recipe-card-meta"><span class="recipe-kind"><?= h($recipe['category'] ?? 'Recipe') ?></span><span><?= total_time($recipe) ?> min · <?= h((string) ($recipe['servings'] ?? '')) ?> servings</span></p>
             <h3><a href="<?= h(recipe_url($recipe)) ?>"><?= h($recipe['title'] ?? '') ?></a></h3>
-            <?php if (!empty($recipe['summary'])): ?><p><?= h($recipe['summary']) ?></p><?php endif; ?>
-            <?php $review = allergen_review($recipe); ?>
-            <?= $review ? '<p class="recipe-review-status">Ingredient review available</p>' : '' ?>
-            <?php $diet = recipe_diet_review($recipe); if ($diet !== ''): ?><p class="recipe-review-status"><?= h(ucfirst($diet)) ?> as written</p><?php endif; ?>
-            <div class="hero-actions" style="margin-top:18px">
-              <a class="text-link" href="<?= h(recipe_url($recipe)) ?>">Make this <span aria-hidden="true">→</span></a>
-              <?php if (is_admin()): ?><a class="text-link" href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit <span aria-hidden="true">↗</span></a><?php endif; ?>
+            <?php if (!empty($recipe['summary'])): ?><p class="recipe-blurb"><?= h($recipe['summary']) ?></p><?php endif; ?>
+            <?php $review = allergen_review($recipe); $diet = recipe_diet_review($recipe); ?>
+            <div class="recipe-card-foot">
+              <div class="recipe-card-badges">
+                <?php if ($diet !== ''): ?><span class="recipe-diet-tag"><?= h(ucfirst($diet)) ?></span><?php endif; ?>
+                <?php if ($review): ?><span class="recipe-reviewed-tag">Ingredients reviewed</span><?php endif; ?>
+                <?php if (is_admin()): ?><a class="recipe-edit-link" href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit</a><?php endif; ?>
+              </div>
+              <a class="recipe-card-open" href="<?= h(recipe_url($recipe)) ?>" aria-label="View recipe: <?= h($recipe['title'] ?? '') ?>"><span aria-hidden="true">→</span></a>
             </div>
           </div>
         </article>
@@ -306,7 +316,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
         <?php if ($page < $pageCount): ?><a class="button button-primary" href="<?= h($pageLink($page + 1)) ?>" rel="next">Next</a><?php endif; ?>
       </nav><?php endif; ?>
     <?php endif; ?>
-  </section>
+  </div></section>
 
   <section class="mascot-intro shell" aria-labelledby="batterex-title"><img src="/assets/batterex.webp" alt="Batterex holding a mixing bowl and whisk" width="600" height="681" loading="lazy"><div><p class="section-number">A little kitchen company</p><h2 id="batterex-title">Meet <span class="rainbow-text">Batterex.</span></h2><p>The mascot of You Batter Believe It. With a mixing bowl, a whisk and a splash of colour, Batterex brings the fun of making something to the Elixir recipe book.</p><a class="text-link" href="#recipes">Back to the recipe book <span aria-hidden="true">↑</span></a></div></section>
 
@@ -316,7 +326,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
 </main>
 
 <?php require __DIR__ . '/site-footer.php'; ?>
-<script src="/script.js?v=5-finder"></script>
+<script src="/script.js?v=6-recipe-library"></script>
 </body>
 </html>
 

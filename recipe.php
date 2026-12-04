@@ -98,7 +98,7 @@ if ($recipe) {
     <p class="section-number">Before you cook</p><h2 id="allergen-heading">Allergen information</h2>
     <?php if (!$review): ?><p><strong>Not yet reviewed.</strong> Ingredient information has not been checked for allergens. Do not rely on this page to decide if the recipe is suitable for an allergy.</p>
     <?php else: ?>
-      <p>These notes describe the <strong>recipe as written</strong>. They are not a free-from guarantee.</p>
+      <p>These notes describe the <strong>listed recipe ingredients</strong>. They are not a free-from guarantee.</p>
       <dl class="allergen-results">
       <?php foreach (allergen_states() as $state => $heading): $items = array_keys(array_filter($review, static fn($v) => $v === $state)); if (!$items) continue; ?>
         <div><dt><?= h($heading) ?></dt><dd><?= h(implode(', ', array_map(static fn($key) => $allergenLabels[$key], $items))) ?></dd></div>
@@ -106,7 +106,7 @@ if ($recipe) {
       <?php $unknown = array_diff_key($allergenLabels, $review); if ($unknown): ?><div><dt>Not reviewed</dt><dd><?= h(implode(', ', $unknown)) ?></dd></div><?php endif; ?>
       </dl>
     <?php endif; ?>
-    <?php if ($diet !== ''): ?><p><strong><?= h(ucfirst($diet)) ?> as written.</strong> Check the labels of any substitutions and packaged ingredients.</p><?php endif; ?>
+    <?php if ($diet !== ''): ?><p><strong><?= h(ucfirst($diet)) ?></strong>. Check the labels of any substitutions and packaged ingredients.</p><?php endif; ?>
     <p>Check every product’s full ingredient list and “may contain” warnings each time. Brand changes, optional ingredients, substitutions and shared utensils or surfaces can introduce allergens. If you cannot confirm an ingredient is suitable, do not use it.</p>
     <a class="allergen-source" href="https://www.food.gov.uk/our-work/food-allergy-and-intolerance">Food Standards Agency: food allergy and intolerance</a>
   </div>

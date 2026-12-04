@@ -111,21 +111,26 @@ if (cook && stepList && stepList.children.length) {
 }
 
 const allergyOptions = document.getElementById('allergy-filters');
-function revealAllergyOptions() {
-  if (allergyOptions && window.location.hash === '#allergy-filters') allergyOptions.open = true;
-}
-revealAllergyOptions();
-window.addEventListener('hashchange', revealAllergyOptions);
-
-// Keep keyboard and mobile users at the entry after adding or removing an ingredient.
-if (window.location.hash === '#ingredient-entry') {
-  const input = document.getElementById('ingredient-entry');
-  if (input) {
-    const panel = input.closest('details');
-    if (panel) panel.open = true;
-    input.focus({ preventScroll: true });
+const filterDrawer = document.getElementById('finder-drawer');
+function openRequestedFilters() {
+  const current = window.location.hash;
+  if (current === '#recipe-results') {
+    const results = document.getElementById('recipe-results');
+    if (results) {
+      results.focus({ preventScroll: true });
+      requestAnimationFrame(() => results.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    }
+    return;
   }
+  if (!['#allergy-filters', '#ingredient-entry', '#finder-drawer'].includes(current)) return;
+  if (filterDrawer) filterDrawer.open = true;
+  if (allergyOptions && current !== '#finder-drawer') allergyOptions.open = true;
+  const target = document.getElementById(current.slice(1));
+  if (target) target.scrollIntoView({ block: 'start' });
+  if (current === '#ingredient-entry' && target) target.focus({ preventScroll: true });
 }
+openRequestedFilters();
+window.addEventListener('hashchange', openRequestedFilters);
 
 // A search Enter submits Find; an ingredient Enter always submits Add, not a meal shortcut.
 const finder = document.getElementById('recipe-finder');
