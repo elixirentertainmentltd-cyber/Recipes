@@ -29,6 +29,11 @@ $isIngredientHeading = static function (array $ingredients, int $index): bool {
         return true;
     }
 
+    // Short seasonings are ingredients even when followed by a quantified line.
+    if (preg_match('/^(?:(?:sea |kosher |table )?salt(?: and (?:ground |freshly ground )?(?:black |white )?pepper)?|(?:ground |freshly ground )?(?:black |white )?pepper)$/iD', $line)) {
+        return false;
+    }
+
     if (mb_strlen($line) > 55 || preg_match('/\d/u', $line)) {
         return false;
     }
