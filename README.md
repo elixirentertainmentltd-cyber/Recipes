@@ -84,3 +84,8 @@ allergen checklist collapsed until needed. Recommended is a meals-first
 order and does not alter eligibility; Newest, Quickest and A–Z remain.
 Six additional existing recipes have version-specific written-ingredient
 reviews. A visible method edit still invalidates their review.
+
+The recipe library leads with compact results. Search and filters open on demand;
+shortcut buttons preserve pending filters. Blank artwork is never rendered
+as a recipe photo. Dietary labels stay short and the written ingredient
+limitations remain in the finder and each recipe's allergen guidance.

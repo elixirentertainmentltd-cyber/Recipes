@@ -134,7 +134,7 @@ $reviewDiet = $edit ? recipe_diet_review($edit) : '';
 <div class="form-section"><p class="card-kicker">The good stuff</p><label><span>Ingredients, one per line</span><textarea name="ingredients" rows="10" required placeholder="250g flour&#10;2 eggs&#10;200ml milk"><?= h(implode("\n", $edit['ingredients'] ?? [])) ?></textarea></label><label><span>Method, one step per line</span><textarea name="method" rows="10" required placeholder="Heat the oven to 180°C.&#10;Mix the dry ingredients.&#10;Bake until golden."><?= h(implode("\n", $edit['method'] ?? [])) ?></textarea></label><label><span>Cook's note</span><textarea name="notes" rows="4"><?= h($edit['notes'] ?? '') ?></textarea></label></div>
 <div class="form-section allergen-admin">
   <p class="card-kicker">Allergen review</p>
-  <h2>Check the recipe as written</h2>
+  <h2>Review the listed ingredients</h2>
   <p>Review every ingredient, optional addition, topping and substitution in the method and notes. Leave an item unreviewed if you are unsure. Use “Check ingredients or brands” for variable ingredients, such as stock, sauces or packaged blends. “Not listed” never certifies a product or kitchen.</p>
   <label class="allergen-tick"><input type="checkbox" name="allergen_review_confirmed" value="1"><span>Save these review choices for this version of the recipe</span></label>
   <?php foreach (allergen_groups() as $group => $labels): ?>
@@ -146,7 +146,7 @@ $reviewDiet = $edit ? recipe_diet_review($edit) : '';
   </div></fieldset>
   <?php endforeach; ?>
   <fieldset><legend>Dietary review</legend>
-    <label><span>Vegetarian or vegan as written</span><select name="diet_style">
+    <label><span>Vegetarian or vegan</span><select name="diet_style">
       <option value="">Not confirmed</option>
       <option value="vegetarian" <?= $reviewDiet === 'vegetarian' ? 'selected' : '' ?>>Vegetarian</option>
       <option value="vegan" <?= $reviewDiet === 'vegan' ? 'selected' : '' ?>>Vegan (also shown under vegetarian)</option>

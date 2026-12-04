@@ -113,7 +113,7 @@ with tempfile.TemporaryDirectory() as directory:
     wording = dict(fixtures[1], ingredients=['peanut oil'], notes='Optional: spring-onion garnish')
     for term, expected in [('pea',1),('spring onions',0)]:
         html,page=render('index.php',{'exclude':term},recipes=[wording])
-        assert page.cards==expected and 'This text filter is not an allergy check.' in html
+        assert page.cards==expected and 'Text filter active. Not an allergy check.' in html
     html,page=render('index.php',{'exclude':'coconut'},recipes=many)
     assert page.cards==24 and 'exclude=coconut&amp;page=2' in html
     html,page=render('index.php',{'exclude':'tomatoes','page':'2'},recipes=many)
@@ -145,7 +145,7 @@ with tempfile.TemporaryDirectory() as directory:
         if 'gluten-free' in query['diet']:
             assert 'Coeliac UK guidance' in html
     html,_=render('recipe.php',{'slug':'pasta2'},recipes=[vegan])
-    assert 'Vegan as written.' in html
+    assert '<strong>Vegan</strong>.' in html and 'as written' not in html
     html,page=render('index.php',{'diet':['vegan']},recipes=[dict(vegan,id=str(i),slug=f'veg-{i}') for i in range(27)])
     assert page.cards==24 and 'diet%5B0%5D=vegan&amp;page=2' in html
     (root/"config.local.php").write_text("<?php return ['admin_password'=>'fixture-only', 'recipes_file'=>__DIR__.'/fixture.json'];")
@@ -158,5 +158,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert 'Eating style' in html and 'Leave out' in html and 'More ingredients to avoid' in html
     html,_=render('index.php',{'sort':'latest'},recipes=[drink,meal])
     assert html.index('Newest juice') < html.index('Dinner traybake')
+    assert 'finder-drawer' in html and 'recipe-placeholder' not in html.split('class="recipe-grid"',1)[1]
+    html,_=render('index.php',{'exclude':'coconut'},recipes=[vegan])
+    assert 'Text filter active. Not an allergy check.' in html and 'as written' not in html
+    assert '<span class="recipe-diet-tag">Vegan</span>' in html
 print('Isolated page, filter and pagination checks passed, including 13 custom exclusion and 16 dietary scenarios.')
 
