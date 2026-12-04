@@ -1,5 +1,6 @@
 """Render real PHP templates against disposable data; never touch hosted recipe storage."""
 import json
+import hashlib
 from html.parser import HTMLParser
 from pathlib import Path
 import shutil
@@ -56,5 +57,63 @@ with tempfile.TemporaryDirectory() as directory:
     html,page=render('admin.php',admin=True); assert 'name="ingredients"' in html and 'Publish recipe' in html
     html,page=render('admin.php',{'edit':'a'},admin=True); assert 'Save changes' in html and 'Edit recipe' in html
     html,page=render('admin.php',configured=False); assert 'Setup required' in html
-print('17 render scenarios passed, including retired fields and old filter links.')
+    base = dict(fixtures[0], notes='Check every label.')
+    def reviewed(row, states):
+        values = [row.get('title',''),row['ingredients'],row['method'],row.get('notes',''),row.get('summary','')]
+        payload = json.dumps(values,ensure_ascii=False,separators=(',',':')).encode()
+        return dict(row,allergen_review={'fingerprint':hashlib.sha256(payload).hexdigest(),'states':states})
+    safe = reviewed(base, {'milk':'not-listed','maize':'not-listed','tomato':'contains','pea':'check'})
+    changed = dict(safe, ingredients=['2 tomatoes','250ml milk'])
+    cases = [
+        ({'avoid':['milk']},[safe,fixtures[1]],1),
+        ({'avoid':['milk','maize']},[safe,fixtures[1]],1),
+        ({'avoid':['milk','orange']},[safe,fixtures[1]],0),
+        ({'avoid':['tomato']},[safe],0),
+        ({'avoid':['pea']},[safe],0),
+        ({'avoid':['milk']},[changed],0),
+        ({'avoid':['milk','unrecognised']},[safe],0),
+        ({'avoid':'milk'},[safe],0),
+        ({'time':'30','q':'weeknight tomatoes'},fixtures,1),
+        ({'time':'15'},fixtures,0),
+        ({'browse':['Baking'],'q':['cake'],'page':['2']},fixtures,2),
+    ]
+    for query, sample, expected in cases:
+        html,page=render('index.php',query,recipes=sample)
+        assert page.cards==expected,(query,page.cards)
+        if 'avoid' in query and expected==0:
+            assert 'No reviewed matches' in html and 'From your filtered results' not in html
+    many=[dict(fixtures[0], id=str(i), slug='recipe-'+str(i),title=f'Cookbook page item {i:02d}') for i in range(28)]
+    html,page=render('index.php',{'q':'Cookbook page'},recipes=many)
+    assert page.cards==24 and 'Page 1 of 2' in html and 'q=Cookbook%20page&amp;page=2' in html
+    html,page=render('index.php',{'q':'Cookbook page','page':'2'},recipes=many)
+    assert page.cards==4 and 'Page 2 of 2' in html
+    html,page=render('recipe.php',{'slug':'pasta'},recipes=[safe])
+    assert all(t in html for t in ('Allergen information','Not listed in the recipe','Check ingredients or brands','Not reviewed','Tomatoes','Cook mode','application/ld+json'))
+    html,page=render('recipe.php',{'slug':'pasta'},recipes=[changed])
+    assert 'Not yet reviewed.' in html and 'Not listed in the recipe' not in html
+    html,page=render('index.php',{'avoid':['milk']},recipes=[safe,*many])
+    assert page.cards==1 and 'Check product labels and preparation' in html
+    for query, expected in [
+        ({'exclude':'TOMATO'}, 1),
+        ({'exclude':'tomato, flour'}, 0),
+        ({'exclude':'flours','browse':'category:Baking'}, 0),
+        ({'exclude':'mat'}, 2),
+        ({'exclude':'tomato','avoid':['milk']}, 0),
+        ({'exclude':'mushroom','avoid':['milk','orange']}, 0),
+        ({'exclude':['onions']}, 0),
+        ({'exclude':'a,b,c,d,e,f,g,h,i'}, 0),
+        ({'exclude':'<img src=x onerror=alert(1)>'}, 2),
+    ]:
+        html,page=render('index.php',query,recipes=[safe,fixtures[1]])
+        assert page.cards==expected,(query,page.cards)
+        assert '<img src=x onerror=alert(1)>' not in html
+    wording = dict(fixtures[1], ingredients=['peanut oil'], notes='Optional: spring-onion garnish')
+    for term, expected in [('pea',1),('spring onions',0)]:
+        html,page=render('index.php',{'exclude':term},recipes=[wording])
+        assert page.cards==expected and 'This text filter is not an allergy check.' in html
+    html,page=render('index.php',{'exclude':'coconut'},recipes=many)
+    assert page.cards==24 and 'exclude=coconut&amp;page=2' in html
+    html,page=render('index.php',{'exclude':'tomatoes','page':'2'},recipes=many)
+    assert page.cards==0 and 'From your filtered results' not in html
+print('Isolated page, filter and pagination checks passed, including 13 custom exclusion scenarios.')
 

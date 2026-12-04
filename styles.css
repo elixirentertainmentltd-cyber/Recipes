@@ -24,3 +24,50 @@
   .print-brand-footer a{color:#000;text-decoration:none;overflow-wrap:anywhere}
 }
 
+
+/* Recipe finder and kitchen tools */
+.recipe-filters{grid-template-columns:minmax(0,1.65fr) repeat(3,minmax(0,1fr));gap:16px}
+.recipe-finder-actions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.allergy-filters{grid-column:1/-1;border:1px solid #514c5b;border-radius:13px;background:#1d1b23;padding:8px 16px;min-width:0}
+.allergy-filters summary{font-size:1rem;font-weight:800;cursor:pointer;padding:10px 0;color:var(--cyan)}
+.allergy-filters summary::marker{color:var(--cyan)}
+.allergy-filters p,.allergen-admin p,.allergen-admin small{color:#e0dce7;font-size:.9rem;line-height:1.5}
+.allergy-filters fieldset,.allergen-admin fieldset{min-width:0;margin:16px 0 13px;border:0;border-top:1px solid #544e60;padding:8px 0 0}
+.allergy-filters legend,.allergen-admin legend{font-size:.88rem;font-weight:800;padding:0 8px 0 0;color:#fff}
+.allergen-checkboxes,.allergen-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+label.allergen-tick{display:flex;align-items:center;gap:9px;padding:7px 9px;min-height:44px;cursor:pointer}
+.allergy-filters .allergen-tick{background:#141318;border:1px solid #494451;border-radius:8px}
+.allergy-filters .allergen-tick:has(input:checked){border-color:var(--cyan);background:#132423}
+.allergy-filters input[type=checkbox],.allergen-admin input[type=checkbox]{margin:0;padding:0}
+.allergen-admin h2{font-size:1.45rem;margin:.55rem 0}
+.allergen-review-grid{gap:12px}
+.filter-notice{padding:13px 16px;margin:0 0 12px;border-left:3px solid var(--yellow);background:#292219;color:#fff1d2;font-size:.9rem;border-radius:0 8px 8px 0}
+.recipe-card-body>p.recipe-review-status{color:var(--cyan);font-size:.76rem;margin-top:9px}
+.recipe-pages{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:30px}
+.recipe-pages [aria-current],.recipe-pages a:not(.button){display:inline-grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 7px}
+.recipe-pages [aria-current]{border-color:var(--cyan);color:var(--cyan);font-weight:800}
+.recipe-pages a:not(.button):hover{border-color:var(--cyan)}
+.recipe-allergens{padding-bottom:24px}
+.allergen-card{padding:clamp(18px,3.4vw,32px);border:1px solid #6e5c26;border-left:5px solid var(--yellow);border-radius:var(--radius-md);background:#201b14;color:#fff5dc}
+.allergen-card .section-number{margin-bottom:7px;color:#ffe381}
+.allergen-card h2{font-size:clamp(1.35rem,3vw,2.05rem);margin:0}
+.allergen-card p{font-size:.94rem;max-width:78ch}
+.allergen-results{display:grid;gap:7px;margin:16px 0}
+.allergen-results>div{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,2fr);gap:8px;padding:9px 12px;border-radius:8px;background:#342b1c}
+.allergen-results dd{margin:0}.allergen-results dt{font-weight:800}
+.allergen-source{font-size:.86rem;text-decoration:underline;text-underline-offset:3px;color:#ffe381}
+.checklist-tools{display:flex;flex-wrap:wrap;gap:7px 12px;padding:0 0 10px;align-items:center;font-size:.83rem}
+.checklist-tools button{min-height:44px;padding:4px 8px;border:1px solid #76634f;border-radius:8px;background:transparent;color:#392717;font-weight:700;cursor:pointer}
+.checklist-tools button:hover{background:#f1e5d4}
+.cook-controls{border:1px solid #57525f;padding:14px;border-radius:10px;margin-bottom:8px}
+.cook-controls>div{display:flex;flex-wrap:wrap;gap:8px}.cook-controls p{margin:0 0 9px;font-weight:800;color:var(--cyan)}
+.cook-controls button{min-height:44px;padding:8px 12px;font-size:.8rem}
+.cook-controls button:disabled{opacity:.56;cursor:default}
+@media(max-width:900px){.recipe-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.recipe-filters{grid-template-columns:minmax(0,1fr);padding:15px;gap:15px}.allergen-results>div{grid-template-columns:1fr;gap:0}.recipe-finder-actions>*{flex:1 1 100%}.allergen-checkboxes{grid-template-columns:repeat(2,minmax(0,1fr))}.allergy-filters label{font-size:.79rem}.recipe-pages{gap:5px}.cook-controls>div>*{flex:1 1 135px}}
+@media(max-width:350px){.allergen-checkboxes{grid-template-columns:1fr}}
+@media print{
+  .recipe-allergens{padding-bottom:12pt}.allergen-card,.allergen-results>div{background:#fff!important;color:#000!important;border-color:#777}
+  .allergen-card .section-number,.allergen-source{color:#000!important}.allergen-card h2{font-size:16pt}
+  .checklist-tools,.cook-controls{display:none!important}.method-card ol li[hidden]{display:grid!important}
+}
