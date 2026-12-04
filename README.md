@@ -68,8 +68,13 @@ replace the hosted recipe data, change credentials, or require a database
 migration. Check the live starter matches after deployment before reporting
 that reviews are available publicly.
 
-The separate **Hide recipes that mention** field accepts up to eight comma-separated
-ingredients and checks the recipe’s visible ingredient list, title, summary, method
-and notes. It combines with other filters but is only a text search. No result is
-certified free from a custom ingredient, and packaged products or substitutions can
-introduce ingredients the written recipe does not mention.
+The **Hide recipes that mention** field adds one ingredient at a time with
+no fixed item limit, plus individual remove and clear buttons. Names stay in
+the visitor’s current session rather than in pagination links. This searches
+recipe wording only; it never verifies the contents of packaged ingredients.
+
+Dietary filters combine with existing choices. Dairy and coeliac/gluten options
+use explicit not-listed statuses for milk and the whole gluten cereal group,
+respectively. These are written-ingredient matches, not free-from guarantees.
+Vegetarian and vegan require explicit dietary review; vegan also matches
+vegetarian. Assumptions about titles, tags and missing reviews never qualify.

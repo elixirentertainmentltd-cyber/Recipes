@@ -3,6 +3,50 @@ require __DIR__ . '/lib.php';
 require_once __DIR__ . '/allergens.php';
 
 header('Referrer-Policy: same-origin');
+// Ingredient names are kept in the current session, not in result or pagination URLs.
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $token = $_POST['csrf'] ?? null;
+    if (!is_string($token) || !valid_csrf($token)) {
+        http_response_code(403);
+        exit('This recipe finder page expired. Go back, reload it and try again.');
+    }
+    $sessionTerms = $_SESSION['recipe_exclusions'] ?? [];
+    $remove = $_POST['remove_ingredient'] ?? null;
+    $action = is_string($remove) ? 'remove' : ($_POST['finder_action'] ?? 'find');
+    $rawIngredient = $_POST['ingredient'] ?? '';
+    if ($action === 'clear-finder') {
+        unset($_SESSION['recipe_exclusions']);
+        header('Location: /#recipes', true, 303);
+        exit;
+    }
+    if ($action === 'clear-ingredients') $sessionTerms = [];
+    if ($action === 'add' || ($action === 'find' && $rawIngredient !== '')) {
+        if (!is_string($rawIngredient) || mb_strlen(trim($rawIngredient)) > 100 || count(ingredient_text_filters(trim($rawIngredient))) !== 1 || str_contains($rawIngredient, ',')) {
+            $_SESSION['recipe_exclusion_notice'] = 'Enter one ingredient name at a time, then select Add.';
+        } else {
+            $key = ingredient_search_words($rawIngredient);
+            $sessionTerms[$key] ??= trim($rawIngredient);
+        }
+    }
+    if (is_string($remove)) unset($sessionTerms[$remove]);
+    $_SESSION['recipe_exclusions'] = $sessionTerms;
+    $next = [];
+    foreach (['q', 'browse', 'time', 'sort'] as $name) {
+        if (is_string($_POST[$name] ?? null) && $_POST[$name] !== '') $next[$name] = mb_substr($_POST[$name], 0, 120);
+    }
+    foreach (['avoid' => allergen_labels(), 'diet' => dietary_filters()] as $name => $options) {
+        $posted = $_POST[$name] ?? [];
+        if (is_array($posted)) {
+            $selected = array_values(array_intersect(array_keys($options), array_filter($posted, 'is_string')));
+            if ($selected) $next[$name] = $selected;
+        }
+    }
+    if ($sessionTerms || isset($_SESSION['recipe_exclusion_notice'])) $next['use_exclusions'] = '1';
+    // Focus the next entry after Add, but send Find to the results.
+    $anchor = $action === 'add' || is_string($remove) || $action === 'clear-ingredients' ? 'ingredient-entry' : 'recipe-results';
+    header('Location: /' . ($next ? '?' . http_build_query($next, '', '&', PHP_QUERY_RFC3986) : '') . '#' . $anchor, true, 303);
+    exit;
+}
 $recipes = load_recipes();
 $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 120) : '';
 $browse = is_string($_GET['browse'] ?? null) ? $_GET['browse'] : '';
@@ -33,12 +77,30 @@ if (!$invalidAvoid) foreach ($rawAvoid as $key) {
 $avoid = array_values($avoid);
 $usingAllergies = $avoid !== [] || $invalidAvoid;
 $excludeRaw = $_GET['exclude'] ?? '';
-$excludeText = is_string($excludeRaw) ? trim(mb_substr($excludeRaw, 0, 180)) : '';
-$excludeTerms = ingredient_text_filters($excludeText);
-$invalidExclude = !is_string($excludeRaw) || mb_strlen(is_string($excludeRaw) ? $excludeRaw : '') > 180
-    || ($excludeText !== '' && !$excludeTerms) || count($excludeTerms) > 8;
+$excludeText = is_string($excludeRaw) ? trim($excludeRaw) : '';
+$useSessionTerms = ($_GET['use_exclusions'] ?? '') === '1';
+$exclusionList = $useSessionTerms ? ($_SESSION['recipe_exclusions'] ?? []) : [];
+$exclusionNotice = $_SESSION['recipe_exclusion_notice'] ?? '';
+unset($_SESSION['recipe_exclusion_notice']);
+// Old saved text-filter URLs still work. The new form never puts the names in the URL.
+$legacyTerms = ingredient_text_filters($excludeText);
+$excludeTerms = array_values(array_unique(array_merge(array_map('strval', array_keys($exclusionList)), $legacyTerms)));
+$invalidExclude = !is_string($excludeRaw) || ($excludeText !== '' && !$legacyTerms);
 $usingTextExclusions = $excludeTerms !== [] || $invalidExclude;
-$refined = $q !== '' || $browse !== '' || $time !== '' || $sort !== 'latest' || $usingAllergies || $usingTextExclusions;
+$dietOptions = dietary_filters();
+$rawDiets = $_GET['diet'] ?? [];
+$invalidDiet = !is_array($rawDiets) || count($rawDiets) > count($dietOptions);
+$diets = [];
+if (!$invalidDiet) foreach ($rawDiets as $code) {
+    if (!is_string($code) || !isset($dietOptions[$code])) {
+        $invalidDiet = true;
+        break;
+    }
+    $diets[$code] = $code;
+}
+$diets = array_values($diets);
+$usingDiet = $diets !== [] || $invalidDiet;
+$refined = $q !== '' || $browse !== '' || $time !== '' || $sort !== 'latest' || $usingAllergies || $usingTextExclusions || $usingDiet;
 $terms = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 usort($recipes, static fn($a, $b) => strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? '')));
 $basic = array_values(array_filter($recipes, static function (array $recipe) use ($terms, $browseValue, $time): bool {
@@ -54,8 +116,8 @@ $basic = array_values(array_filter($recipes, static function (array $recipe) use
     }
     return true;
 }));
-$filtered = $invalidAvoid || $invalidExclude ? [] : array_values(array_filter($basic,
-    static fn($r) => allergen_matches($r, $avoid) && !recipe_mentions_excluded_ingredient($r, $excludeTerms)
+$filtered = $invalidAvoid || $invalidExclude || $invalidDiet ? [] : array_values(array_filter($basic,
+    static fn($r) => allergen_matches($r, $avoid) && recipe_matches_diet($r, $diets) && !recipe_mentions_excluded_ingredient($r, $excludeTerms)
 ));
 if ($sort === 'quickest') {
     usort($filtered, static fn($a, $b) => (total_time($a) ?: PHP_INT_MAX) <=> (total_time($b) ?: PHP_INT_MAX));
@@ -68,10 +130,10 @@ $pageCount = max(1, (int) ceil($resultCount / $perPage));
 $requestedPage = is_string($_GET['page'] ?? null) ? filter_var($_GET['page'], FILTER_VALIDATE_INT) : false;
 $page = max(1, min($pageCount, $requestedPage ?: 1));
 $visibleRecipes = array_slice($filtered, ($page - 1) * $perPage, $perPage);
-$featured = $usingAllergies || $usingTextExclusions ? ($filtered[0] ?? null) : ($recipes[0] ?? null);
-$pageLink = static function (int $n) use ($q, $browse, $time, $sort, $avoid, $excludeText): string {
+$featured = $usingAllergies || $usingTextExclusions || $usingDiet ? ($filtered[0] ?? null) : ($recipes[0] ?? null);
+$pageLink = static function (int $n) use ($q, $browse, $time, $sort, $avoid, $excludeText, $diets, $useSessionTerms): string {
     $params = array_filter(['q' => $q, 'browse' => $browse, 'time' => $time,
-        'sort' => $sort === 'latest' ? '' : $sort, 'avoid' => $avoid, 'exclude' => $excludeText, 'page' => $n > 1 ? $n : null],
+        'sort' => $sort === 'latest' ? '' : $sort, 'avoid' => $avoid, 'diet' => $diets, 'exclude' => $excludeText, 'use_exclusions' => $useSessionTerms ? '1' : '', 'page' => $n > 1 ? $n : null],
         static fn($v) => $v !== '' && $v !== [] && $v !== null);
     return '/' . ($params ? '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986) : '') . '#recipes';
 };
@@ -88,7 +150,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=6-recipe-finder">
+  <link rel="stylesheet" href="/styles.css?v=6-ingredients">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -141,31 +203,48 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
       <p>Search the recipe book or narrow it down by dish type, time and ingredients you need to avoid.</p>
     </div>
 
-    <form class="recipe-filters reveal" method="get" action="/#recipes">
+    <form class="recipe-filters reveal" method="post" action="/#recipes" id="recipe-finder">
+      <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <label class="search-field"><span>Search recipes</span><input type="search" name="q" maxlength="120" value="<?= h($q) ?>" placeholder="Try chicken lemon, oats or pasta"></label>
       <label><span>Dish type</span><select name="browse"><option value="">Any dish type</option><?php foreach ($browseOptions['category'] as $item): $value = 'category:' . $item; ?><option value="<?= h($value) ?>" <?= $browse === $value ? 'selected' : '' ?>><?= h($item) ?></option><?php endforeach; ?></select></label>
       <label><span>Total time</span><select name="time"><option value="">Any time</option><?php foreach ($timeOptions as $v => $label): ?><option value="<?= h((string)$v) ?>" <?= $time === (string)$v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
       <label><span>Sort by</span><select name="sort"><?php foreach ($sortOptions as $v => $label): ?><option value="<?= h($v) ?>" <?= $sort === $v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
-      <details class="allergy-filters" id="allergy-filters" <?= $usingAllergies || $usingTextExclusions ? 'open' : '' ?>>
+      <fieldset class="diet-filters" id="dietary-filters" aria-describedby="diet-help">
+        <legend>Dietary filters</legend>
+        <p id="diet-help">Matches reviewed recipes as written. If you need dairy-free food or have coeliac disease, check product labels and avoid cross-contact. A match is not a free-from guarantee.</p>
+        <div class="allergen-checkboxes">
+          <?php foreach ($dietOptions as $code => $label): ?><label class="allergen-tick"><input type="checkbox" name="diet[]" value="<?= h($code) ?>" <?= in_array($code, $diets, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label><?php endforeach; ?>
+        </div>
+      </fieldset>
+      <details class="allergy-filters" id="allergy-filters" <?= $usingAllergies || $usingTextExclusions || $useSessionTerms ? 'open' : '' ?>>
         <summary>Ingredients to avoid<?= $avoid ? ' (' . count($avoid) . ' selected)' : '' ?></summary>
         <p id="allergy-help">Only matches recipes where each selected item was reviewed and is not listed. Unreviewed recipes and recipes that need a brand check are excluded. This is not a free-from guarantee. Read full labels, including “may contain” warnings, and check for cross-contact.</p>
         <?php foreach (allergen_groups() as $group => $items): ?><fieldset aria-describedby="allergy-help"><legend><?= h($group) ?></legend><div class="allergen-checkboxes">
           <?php foreach ($items as $code => $label): ?><label class="allergen-tick"><input type="checkbox" name="avoid[]" value="<?= h($code) ?>" <?= in_array($code, $avoid, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label><?php endforeach; ?>
         </div></fieldset><?php endforeach; ?>
         <fieldset aria-describedby="text-exclusion-help"><legend>Other ingredients</legend>
-          <label><span>Hide recipes that mention</span><input type="text" name="exclude" autocomplete="off" maxlength="180" value="<?= h($excludeText) ?>" placeholder="e.g. onions, mushrooms, coconut" aria-describedby="text-exclusion-help"></label>
-          <p id="text-exclusion-help">Enter up to eight ingredients, separated by commas. This only checks the recipe’s wording, not what’s inside sauces, other packaged ingredients or substitutions. It does not check whether a recipe is safe for an allergy. Use the reviewed checkboxes above where available.</p>
+          <div class="ingredient-entry">
+            <label><span>Hide recipes that mention</span><input id="ingredient-entry" type="text" name="ingredient" autocomplete="off" maxlength="100" placeholder="e.g. mushrooms" aria-describedby="text-exclusion-help<?= $exclusionNotice ? ' exclusion-error' : '' ?>"></label>
+            <button type="submit" name="finder_action" value="add" class="button button-ghost">Add ingredient</button>
+          </div>
+          <p id="text-exclusion-help">Add one ingredient at a time. This checks only the recipe’s wording, not what’s inside sauces or packaged foods. It is not an allergy check.</p>
+          <?php if ($exclusionNotice): ?><p id="exclusion-error" role="alert"><?= h($exclusionNotice) ?></p><?php endif; ?>
+          <?php if ($exclusionList): ?><ul class="ingredient-pills" aria-label="Ingredients hidden from results">
+            <?php foreach ($exclusionList as $key => $name): ?><li><button type="submit" name="remove_ingredient" value="<?= h((string) $key) ?>" aria-label="Remove <?= h($name) ?>"><?= h($name) ?> <span aria-hidden="true">×</span></button></li><?php endforeach; ?>
+          </ul><button type="submit" name="finder_action" value="clear-ingredients" class="ingredient-clear">Clear ingredients</button><?php endif; ?>
         </fieldset>
       </details>
-      <div class="recipe-finder-actions"><button class="button button-primary" type="submit">Find recipes</button>
-      <?php if ($refined || $page > 1): ?><a class="button button-ghost" href="/#recipes">Clear filters</a><?php endif; ?></div>
+      <div class="recipe-finder-actions"><button class="button button-primary" type="submit" name="finder_action" value="find">Find recipes</button>
+      <?php if ($refined || $page > 1): ?><button type="submit" name="finder_action" value="clear-finder" class="button button-ghost">Clear filters</button><?php endif; ?></div>
     </form>
 
     <?php if ($usingAllergies): ?><div class="filter-notice"><?= $invalidAvoid ? 'An ingredient filter was not recognised. No recipes are shown until it is corrected.' : 'Showing written recipe matches only for: ' . h(implode(', ', array_map(static fn($x) => $labels[$x], $avoid))) . '. Check product labels and preparation each time.' ?></div><?php endif; ?>
-    <?php if ($usingTextExclusions): ?><div class="filter-notice"><?= $invalidExclude ? 'Enter up to eight ingredients, separated by commas. No recipes are shown until this filter is corrected.' : 'Hiding mentions of: ' . h($excludeText) . '. This text filter is not an allergy check.' ?></div><?php endif; ?>
-    <p class="results-count" role="status"><?= number_format($resultCount) ?> recipe<?= $resultCount === 1 ? '' : 's' ?><?= $refined ? ' found' : ' in the recipe book' ?><?= $pageCount > 1 ? ' · Page ' . $page . ' of ' . $pageCount : '' ?></p>
+    <?php if ($usingTextExclusions): ?><div class="filter-notice"><?= $invalidExclude ? 'An ingredient filter was not recognised. No recipes are shown until it is corrected.' : 'Hiding recipes that mention ' . count($excludeTerms) . ' selected ingredient' . (count($excludeTerms) === 1 ? '' : 's') . '. This text filter is not an allergy check.' ?></div><?php endif; ?>
+    <?php if ($invalidDiet): ?><div class="filter-notice">A dietary filter was not recognised. Clear filters and try again.</div><?php endif; ?>
+    <?php if (in_array('gluten-free', $diets, true)): ?><div class="filter-notice">For coeliac disease, check labels, use only oats labelled gluten free if you eat oats, and avoid cross-contact during preparation. <a href="https://www.coeliac.org.uk/living-with-coeliac-disease/food-and-drink/cooking-at-home/back-to-basics/">Coeliac UK guidance</a>.</div><?php endif; ?>
+    <p id="recipe-results" class="results-count" role="status" tabindex="-1"><?= number_format($resultCount) ?> recipe<?= $resultCount === 1 ? '' : 's' ?><?= $refined ? ' found' : ' in the recipe book' ?><?= $pageCount > 1 ? ' · Page ' . $page . ' of ' . $pageCount : '' ?></p>
     <?php if (!$resultCount): ?>
-      <div class="empty-state reveal"><span aria-hidden="true">🍳</span><h3><?= $usingAllergies ? 'No reviewed matches for these choices.' : 'No recipes found yet.' ?></h3><p><?= $usingAllergies ? 'Recipes without a complete check for your selection are not shown. No match does not tell you whether another recipe is suitable.' : ($recipes ? 'Try a different search or clear your filters to explore the recipe book.' : 'The recipe book is getting started. Check back soon for something delicious.') ?></p><?php if ($recipes): ?><a class="button button-primary" href="/#recipes">Clear filters</a><?php elseif (is_admin()): ?><a class="button button-primary" href="/admin.php">Add a recipe</a><?php endif; ?></div>
+      <div class="empty-state reveal"><span aria-hidden="true">🍳</span><h3><?= ($usingAllergies || $usingDiet) ? 'No reviewed matches for these choices.' : 'No recipes found yet.' ?></h3><p><?= ($usingAllergies || $usingDiet) ? 'Recipes without a complete check for your selection are not shown. No match does not tell you whether another recipe is suitable.' : ($recipes ? 'Try a different search or clear your filters to explore the recipe book.' : 'The recipe book is getting started. Check back soon for something delicious.') ?></p><?php if ($recipes): ?><button form="recipe-finder" type="submit" name="finder_action" value="clear-finder" class="button button-primary">Clear filters</button><?php elseif (is_admin()): ?><a class="button button-primary" href="/admin.php">Add a recipe</a><?php endif; ?></div>
     <?php else: ?>
       <div class="recipe-grid">
       <?php foreach ($visibleRecipes as $recipe): ?>
@@ -180,6 +259,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
             <?php if (!empty($recipe['summary'])): ?><p><?= h($recipe['summary']) ?></p><?php endif; ?>
             <?php $review = allergen_review($recipe); ?>
             <?= $review ? '<p class="recipe-review-status">Ingredient review available</p>' : '' ?>
+            <?php $diet = recipe_diet_review($recipe); if ($diet !== ''): ?><p class="recipe-review-status"><?= h(ucfirst($diet)) ?> as written</p><?php endif; ?>
             <div class="hero-actions" style="margin-top:18px">
               <a class="text-link" href="<?= h(recipe_url($recipe)) ?>">Make this <span aria-hidden="true">→</span></a>
               <?php if (is_admin()): ?><a class="text-link" href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit <span aria-hidden="true">↗</span></a><?php endif; ?>
@@ -205,7 +285,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
 </main>
 
 <?php require __DIR__ . '/site-footer.php'; ?>
-<script src="/script.js?v=3-cook"></script>
+<script src="/script.js?v=4-ingredients"></script>
 </body>
 </html>
 
