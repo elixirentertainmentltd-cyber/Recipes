@@ -73,3 +73,9 @@ ingredients and checks the recipe’s visible ingredient list, title, summary, m
 and notes. It combines with other filters but is only a text search. No result is
 certified free from a custom ingredient, and packaged products or substitutions can
 introduce ingredients the written recipe does not mention.
+
+Dietary filters combine with existing choices. Dairy and coeliac/gluten options
+use explicit not-listed statuses for milk and the whole gluten cereal group,
+respectively. These are written-ingredient matches, not free-from guarantees.
+Vegetarian and vegan require explicit dietary review; vegan also matches
+vegetarian. Assumptions about titles, tags and missing reviews never qualify.

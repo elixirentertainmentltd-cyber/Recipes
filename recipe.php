@@ -13,6 +13,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
 $ingredientLines = $recipe['ingredients'] ?? [];
 $allergenLabels = allergen_labels();
 $review = $recipe ? allergen_review($recipe) : [];
+$diet = $recipe ? recipe_diet_review($recipe) : '';
 $recipeSchema = null;
 $isIngredientHeading = static function (array $ingredients, int $index): bool {
     $line = trim((string) ($ingredients[$index] ?? ''));
@@ -71,7 +72,7 @@ if ($recipe) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707">
 <title><?= $recipe ? h($recipe['title'] ?? '') . ' | ' . h($siteName) : 'Recipe not found | ' . h($siteName) ?></title>
 <meta name="description" content="<?= h($recipe['summary'] ?? 'Recipe from Elixir Recipes') ?>">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=6-recipe-finder">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=5-diet">
 <?php if ($recipeSchema): ?><link rel="canonical" href="<?= h($recipeSchema['url']) ?>"><script type="application/ld+json"><?= json_encode($recipeSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?></script><?php endif; ?>
 </head>
 <body>
@@ -100,6 +101,7 @@ if ($recipe) {
       <?php $unknown = array_diff_key($allergenLabels, $review); if ($unknown): ?><div><dt>Not reviewed</dt><dd><?= h(implode(', ', $unknown)) ?></dd></div><?php endif; ?>
       </dl>
     <?php endif; ?>
+    <?php if ($diet !== ''): ?><p><strong><?= h(ucfirst($diet)) ?> as written.</strong> Check the labels of any substitutions and packaged ingredients.</p><?php endif; ?>
     <p>Check every product’s full ingredient list and “may contain” warnings each time. Brand changes, optional ingredients, substitutions and shared utensils or surfaces can introduce allergens. If you cannot confirm an ingredient is suitable, do not use it.</p>
     <a class="allergen-source" href="https://www.food.gov.uk/our-work/food-allergy-and-intolerance">Food Standards Agency: food allergy and intolerance</a>
   </div>

@@ -115,5 +115,36 @@ with tempfile.TemporaryDirectory() as directory:
     assert page.cards==24 and 'exclude=coconut&amp;page=2' in html
     html,page=render('index.php',{'exclude':'tomatoes','page':'2'},recipes=many)
     assert page.cards==0 and 'From your filtered results' not in html
-print('Isolated page, filter and pagination checks passed, including 13 custom exclusion scenarios.')
+    dairy = reviewed(dict(base, slug='cake2'), {'milk':'contains','gluten-cereals':'not-listed'})
+    dairy['allergen_review']['diet']='vegetarian'
+    vegan = reviewed(dict(base, slug='pasta2'), {'milk':'not-listed','gluten-cereals':'not-listed'})
+    vegan['allergen_review']['diet']='vegan'
+    gluten_check = reviewed(dict(base, slug='check'), {'milk':'not-listed','gluten-cereals':'check'})
+    conflict = reviewed(dict(base, slug='conflict'), {'milk':'not-listed','egg':'contains'})
+    conflict['allergen_review']['diet']='vegan'
+    for query, sample, amount in [
+        ({'diet':['dairy-free']},[dairy,vegan,gluten_check,fixtures[1]],2),
+        ({'diet':['gluten-free']},[dairy,vegan,gluten_check,fixtures[1]],2),
+        ({'diet':['vegetarian']},[dairy,vegan,fixtures[1]],2),
+        ({'diet':['vegan']},[dairy,vegan,conflict],1),
+        ({'diet':['vegan','gluten-free']},[dairy,vegan],1),
+        ({'diet':['vegetarian','dairy-free']},[dairy,vegan],1),
+        ({'diet':['vegan'],'avoid':['orange']},[vegan],0),
+        ({'diet':['vegetarian'],'exclude':'tomatoes'},[vegan],0),
+        ({'diet':['vegetarian']},[dict(vegan, notes='Add ham')],0),
+        ({'diet':['vegetarian','unknown']},[vegan],0),
+        ({'diet':'vegan'},[vegan],0),
+    ]:
+        html,page=render('index.php',query,recipes=sample)
+        assert page.cards==amount,(query,page.cards)
+        if 'gluten-free' in query['diet']:
+            assert 'Coeliac UK guidance' in html
+    html,_=render('recipe.php',{'slug':'pasta2'},recipes=[vegan])
+    assert 'Vegan as written.' in html
+    html,page=render('index.php',{'diet':['vegan']},recipes=[dict(vegan,id=str(i),slug=f'veg-{i}') for i in range(27)])
+    assert page.cards==24 and 'diet%5B0%5D=vegan&amp;page=2' in html
+    (root/"config.local.php").write_text("<?php return ['admin_password'=>'fixture-only', 'recipes_file'=>__DIR__.'/fixture.json'];")
+    html,_=render('admin.php',{'edit':'a'},admin=True,recipes=[vegan])
+    assert 'name="diet_style"' in html and 'value="vegan" selected' in html
+print('Isolated page, filter and pagination checks passed, including 13 custom exclusion and 14 dietary scenarios.')
 

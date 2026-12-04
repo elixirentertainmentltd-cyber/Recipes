@@ -71,3 +71,11 @@ label.allergen-tick{display:flex;align-items:center;gap:9px;padding:7px 9px;min-
   .allergen-card .section-number,.allergen-source{color:#000!important}.allergen-card h2{font-size:16pt}
   .checklist-tools,.cook-controls{display:none!important}.method-card ol li[hidden]{display:grid!important}
 }
+
+.diet-filters{grid-column:1/-1;min-width:0;margin:0;border:1px solid #514c5b;border-radius:13px;background:#1d1b23;padding:8px 16px 16px}
+.diet-filters legend{padding:0 8px;color:var(--cyan);font-weight:800}
+.diet-filters p{margin:0 0 12px;color:#e0dce7;font-size:.9rem;line-height:1.5}
+.diet-filters .allergen-tick{background:#141318;border:1px solid #494451;border-radius:8px}
+.diet-filters .allergen-tick:has(input:checked){border-color:var(--cyan);background:#132423}
+.diet-filters input[type=checkbox]{margin:0;padding:0}
+.filter-notice a{text-decoration:underline;text-underline-offset:.16em}

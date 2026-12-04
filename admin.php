@@ -113,8 +113,9 @@ $recipes = is_admin() ? load_recipes() : [];
 usort($recipes, static fn($a, $b) => strcmp((string) ($b['updated_at'] ?? ''), (string) ($a['updated_at'] ?? '')));
 $browseOptions = recipe_browse_options();
 $reviewStates = $edit ? allergen_review($edit) : [];
+$reviewDiet = $edit ? recipe_diet_review($edit) : '';
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707"><title>Recipe Admin | Elixir Recipes</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=6-recipe-finder"></head><body class="admin-body"><a class="skip-link" href="#main-content">Skip to main content</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707"><title>Recipe Admin | Elixir Recipes</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=5-diet"></head><body class="admin-body"><a class="skip-link" href="#main-content">Skip to main content</a>
 <?php require __DIR__ . '/site-header.php'; ?>
 <main id="main-content" class="admin-main shell">
 <?php if (!admin_configured()): ?>
@@ -144,6 +145,14 @@ $reviewStates = $edit ? allergen_review($edit) : [];
     </select></label><?php endforeach; ?>
   </div></fieldset>
   <?php endforeach; ?>
+  <fieldset><legend>Dietary review</legend>
+    <label><span>Vegetarian or vegan as written</span><select name="diet_style">
+      <option value="">Not confirmed</option>
+      <option value="vegetarian" <?= $reviewDiet === 'vegetarian' ? 'selected' : '' ?>>Vegetarian</option>
+      <option value="vegan" <?= $reviewDiet === 'vegan' ? 'selected' : '' ?>>Vegan (also shown under vegetarian)</option>
+    </select></label>
+    <small>Check stocks, sauces, gelatine, cheese and all optional toppings. Leave unconfirmed if suitability varies by product. Dairy and gluten filters use the allergen statuses above.</small>
+  </fieldset>
   <small>Edits to the ingredients, method, title, summary or notes invalidate the old review unless you explicitly review the new version. Blank choices never qualify for an allergy filter.</small>
 </div>
 <div class="form-section"><p class="card-kicker">Picture</p><label class="upload-field"><span>Recipe image</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WebP. Maximum 8 MB.</small></label><?php if (!empty($edit['image'])): ?><img class="admin-image-preview" src="<?= h($edit['image']) ?>" alt="Current recipe image"><?php endif; ?></div>
