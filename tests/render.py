@@ -93,5 +93,27 @@ with tempfile.TemporaryDirectory() as directory:
     assert 'Not yet reviewed.' in html and 'Not listed in the recipe' not in html
     html,page=render('index.php',{'avoid':['milk']},recipes=[safe,*many])
     assert page.cards==1 and 'Check product labels and preparation' in html
-print('33 isolated page, filter and pagination checks passed.')
+    for query, expected in [
+        ({'exclude':'TOMATO'}, 1),
+        ({'exclude':'tomato, flour'}, 0),
+        ({'exclude':'flours','browse':'category:Baking'}, 0),
+        ({'exclude':'mat'}, 2),
+        ({'exclude':'tomato','avoid':['milk']}, 0),
+        ({'exclude':'mushroom','avoid':['milk','orange']}, 0),
+        ({'exclude':['onions']}, 0),
+        ({'exclude':'a,b,c,d,e,f,g,h,i'}, 0),
+        ({'exclude':'<img src=x onerror=alert(1)>'}, 2),
+    ]:
+        html,page=render('index.php',query,recipes=[safe,fixtures[1]])
+        assert page.cards==expected,(query,page.cards)
+        assert '<img src=x onerror=alert(1)>' not in html
+    wording = dict(fixtures[1], ingredients=['peanut oil'], notes='Optional: spring-onion garnish')
+    for term, expected in [('pea',1),('spring onions',0)]:
+        html,page=render('index.php',{'exclude':term},recipes=[wording])
+        assert page.cards==expected and 'This text filter is not an allergy check.' in html
+    html,page=render('index.php',{'exclude':'coconut'},recipes=many)
+    assert page.cards==24 and 'exclude=coconut&amp;page=2' in html
+    html,page=render('index.php',{'exclude':'tomatoes','page':'2'},recipes=many)
+    assert page.cards==0 and 'From your filtered results' not in html
+print('Isolated page, filter and pagination checks passed, including 13 custom exclusion scenarios.')
 

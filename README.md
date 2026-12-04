@@ -67,3 +67,9 @@ again. Bulk import does not confirm allergen reviews. This release does not
 replace the hosted recipe data, change credentials, or require a database
 migration. Check the live starter matches after deployment before reporting
 that reviews are available publicly.
+
+The separate **Hide recipes that mention** field accepts up to eight comma-separated
+ingredients and checks the recipe’s visible ingredient list, title, summary, method
+and notes. It combines with other filters but is only a text search. No result is
+certified free from a custom ingredient, and packaged products or substitutions can
+introduce ingredients the written recipe does not mention.

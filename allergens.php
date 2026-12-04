@@ -97,3 +97,41 @@ function allergen_apply_review(array $recipe, array $post): array
     $recipe['allergen_review'] = ['fingerprint' => $hash, 'states' => $valid];
     return $recipe;
 }
+
+// Free-text narrowing is not a review and never changes the reviewed-allergen result.
+function ingredient_search_words(string $text): string
+{
+    return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($text)) ?? '');
+}
+
+function ingredient_text_filters(string $text): array
+{
+    if ($text === '') return [];
+    $terms = array_map('ingredient_search_words', explode(',', $text));
+    return array_values(array_unique(array_filter($terms, static fn($term) => $term !== '')));
+}
+
+function recipe_mentions_excluded_ingredient(array $recipe, array $terms): bool
+{
+    if (!$terms) return false;
+    $lines = array_merge(
+        [(string) ($recipe['title'] ?? ''), (string) ($recipe['summary'] ?? ''), (string) ($recipe['notes'] ?? '')],
+        $recipe['ingredients'] ?? [],
+        $recipe['method'] ?? []
+    );
+    $lines = array_map(static fn($line) => ' ' . ingredient_search_words((string) $line) . ' ', $lines);
+    foreach ($terms as $term) {
+        // Match words and common plurals, not short substrings (pea must not match peanut).
+        $forms = [$term, $term . 's', $term . 'es'];
+        if (str_ends_with($term, 'ies')) $forms[] = substr($term, 0, -3) . 'y';
+        if (str_ends_with($term, 'y')) $forms[] = substr($term, 0, -1) . 'ies';
+        if (preg_match('/(?:ches|shes|ses|xes|zes|oes)$/u', $term)) $forms[] = substr($term, 0, -2);
+        if (str_ends_with($term, 's') && !str_ends_with($term, 'ss') && mb_strlen($term) > 2) $forms[] = substr($term, 0, -1);
+        foreach ($lines as $words) {
+            foreach ($forms as $form) {
+                if (str_contains($words, ' ' . $form . ' ')) return true;
+            }
+        }
+    }
+    return false;
+}
