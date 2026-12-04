@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+/** Keep UK labelling groups separate from other ingredients people may avoid. */
+function allergen_groups(): array
+{
+    return [
+        'UK regulated allergen groups' => [
+            'celery' => 'Celery', 'gluten-cereals' => 'Cereals containing gluten', 'crustaceans' => 'Crustaceans',
+            'egg' => 'Eggs', 'fish' => 'Fish', 'lupin' => 'Lupin', 'milk' => 'Milk (dairy)',
+            'molluscs' => 'Molluscs', 'mustard' => 'Mustard', 'tree-nuts' => 'Tree nuts', 'peanut' => 'Peanuts',
+            'sesame' => 'Sesame', 'soya' => 'Soya', 'sulphites' => 'Sulphur dioxide and sulphites',
+        ],
+        'Other ingredients people may avoid' => [
+            'maize' => 'Corn (maize)', 'tomato' => 'Tomatoes', 'orange' => 'Oranges', 'pea' => 'Peas',
+        ],
+    ];
+}
+
+function allergen_labels(): array
+{
+    return array_merge(...array_values(allergen_groups()));
+}
+
+function allergen_states(): array
+{
+    return ['contains' => 'Listed in the recipe', 'check' => 'Check ingredients or brands', 'not-listed' => 'Not listed in the recipe'];
+}
+
+/** Match the actual recipe reviewed, not just its ID or a date that can be reused. */
+function allergen_fingerprint(array $recipe): ?string
+{
+    $parts = [];
+    foreach (['title', 'ingredients', 'method', 'notes', 'summary'] as $key) {
+        if (in_array($key, ['ingredients', 'method'], true)) {
+            $v = $recipe[$key] ?? null;
+            if (!is_array($v) || !$v || !array_is_list($v)) return null;
+            foreach ($v as $line) {
+                if (!is_string($line) || trim($line) === '') return null;
+            }
+            $parts[] = array_map('trim', $v);
+        } else {
+            $v = $recipe[$key] ?? '';
+            if (!is_string($v)) return null;
+            $parts[] = trim($v);
+        }
+    }
+    $json = json_encode($parts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    return is_string($json) ? hash('sha256', $json) : null;
+}
+
+function allergen_review(array $recipe): array
+{
+    static $starter;
+    $starter ??= require __DIR__ . '/starter-allergen-reviews.php';
+    $slug = is_string($recipe['slug'] ?? null) ? $recipe['slug'] : '';
+    $review = array_key_exists('allergen_review', $recipe) ? $recipe['allergen_review'] : ($starter[$slug] ?? null);
+    if (!is_array($review) || !is_string($review['fingerprint'] ?? null) || !is_array($review['states'] ?? null)) return [];
+    $fingerprint = allergen_fingerprint($recipe);
+    if ($fingerprint === null || !hash_equals($fingerprint, $review['fingerprint'])) return [];
+    $trusted = [];
+    foreach (allergen_labels() as $key => $label) {
+        $state = $review['states'][$key] ?? null;
+        if (is_string($state) && isset(allergen_states()[$state])) $trusted[$key] = $state;
+    }
+    return $trusted;
+}
+
+function allergen_matches(array $recipe, array $avoid): bool
+{
+    if (!$avoid) return true;
+    $review = allergen_review($recipe);
+    foreach ($avoid as $key) {
+        if (($review[$key] ?? '') !== 'not-listed') return false;
+    }
+    return true;
+}
+
+/** A normal edit preserves existing metadata; the fingerprint invalidates changed recipes. */
+function allergen_apply_review(array $recipe, array $post): array
+{
+    if (($post['allergen_review_confirmed'] ?? null) !== '1') return $recipe;
+    $states = $post['allergen_states'] ?? [];
+    if (!is_array($states)) throw new RuntimeException('Choose valid allergen statuses.');
+    $valid = [];
+    $labels = allergen_labels();
+    $options = allergen_states();
+    foreach ($states as $key => $state) {
+        if (!isset($labels[$key]) || !is_string($state) || ($state !== '' && !isset($options[$state]))) {
+            throw new RuntimeException('Choose valid allergen statuses.');
+        }
+        if ($state !== '') $valid[$key] = $state;
+    }
+    $hash = allergen_fingerprint($recipe);
+    if ($hash === null) throw new RuntimeException('Add the full ingredients and method before recording an allergen review.');
+    $recipe['allergen_review'] = ['fingerprint' => $hash, 'states' => $valid];
+    return $recipe;
+}

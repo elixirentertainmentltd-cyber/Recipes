@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/lib.php';
+require_once __DIR__ . '/allergens.php';
 require __DIR__ . '/import-lib.php';
 
 $message = '';
@@ -35,10 +36,9 @@ if (is_admin() && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 
                 throw new RuntimeException('Give the recipe a title.');
             }
 
-            $image = upload_recipe_image($_FILES['image'] ?? [], $existing['image'] ?? null);
             $recipe = array_merge($existing ?? [], [
                 'id' => $existing['id'] ?? bin2hex(random_bytes(8)),
-                'slug' => unique_slug($title, $existing['id'] ?? null),
+                'slug' => $existing['slug'] ?? unique_slug($title),
                 'title' => $title,
                 'summary' => trim((string) ($_POST['summary'] ?? '')),
                 'category' => trim((string) ($_POST['category'] ?? '')) ?: 'Main course',
@@ -49,7 +49,6 @@ if (is_admin() && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 
                 'ingredients' => split_lines((string) ($_POST['ingredients'] ?? '')),
                 'method' => split_lines((string) ($_POST['method'] ?? '')),
                 'notes' => trim((string) ($_POST['notes'] ?? '')),
-                'image' => $image,
                 'created_at' => $existing['created_at'] ?? gmdate('c'),
                 'updated_at' => gmdate('c'),
             ]);
@@ -58,6 +57,8 @@ if (is_admin() && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 
                 throw new RuntimeException('Add at least one ingredient and one method step.');
             }
 
+            $recipe = allergen_apply_review($recipe, $_POST);
+            $recipe['image'] = upload_recipe_image($_FILES['image'] ?? [], $existing['image'] ?? null);
             $recipes = load_recipes();
             $found = false;
             foreach ($recipes as $index => $item) {
@@ -111,8 +112,9 @@ $edit = is_admin() && !empty($_GET['edit']) ? recipe_by_id((string) $_GET['edit'
 $recipes = is_admin() ? load_recipes() : [];
 usort($recipes, static fn($a, $b) => strcmp((string) ($b['updated_at'] ?? ''), (string) ($a['updated_at'] ?? '')));
 $browseOptions = recipe_browse_options();
+$reviewStates = $edit ? allergen_review($edit) : [];
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707"><title>Recipe Admin | Elixir Recipes</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=5-simple-browsing"></head><body class="admin-body"><a class="skip-link" href="#main-content">Skip to main content</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707"><title>Recipe Admin | Elixir Recipes</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=6-recipe-finder"></head><body class="admin-body"><a class="skip-link" href="#main-content">Skip to main content</a>
 <?php require __DIR__ . '/site-header.php'; ?>
 <main id="main-content" class="admin-main shell">
 <?php if (!admin_configured()): ?>
@@ -129,6 +131,21 @@ $browseOptions = recipe_browse_options();
 </div></div>
 <div class="form-section"><p class="card-kicker">Timing</p><div class="field-grid thirds"><label><span>Prep minutes</span><input type="number" min="0" name="prep_minutes" value="<?= h((string) ($edit['prep_minutes'] ?? 10)) ?>"></label><label><span>Cook minutes</span><input type="number" min="0" name="cook_minutes" value="<?= h((string) ($edit['cook_minutes'] ?? 20)) ?>"></label><label><span>Servings</span><input type="number" min="1" name="servings" value="<?= h((string) ($edit['servings'] ?? 4)) ?>"></label></div></div>
 <div class="form-section"><p class="card-kicker">The good stuff</p><label><span>Ingredients, one per line</span><textarea name="ingredients" rows="10" required placeholder="250g flour&#10;2 eggs&#10;200ml milk"><?= h(implode("\n", $edit['ingredients'] ?? [])) ?></textarea></label><label><span>Method, one step per line</span><textarea name="method" rows="10" required placeholder="Heat the oven to 180°C.&#10;Mix the dry ingredients.&#10;Bake until golden."><?= h(implode("\n", $edit['method'] ?? [])) ?></textarea></label><label><span>Cook's note</span><textarea name="notes" rows="4"><?= h($edit['notes'] ?? '') ?></textarea></label></div>
+<div class="form-section allergen-admin">
+  <p class="card-kicker">Allergen review</p>
+  <h2>Check the recipe as written</h2>
+  <p>Review every ingredient, optional addition, topping and substitution in the method and notes. Leave an item unreviewed if you are unsure. Use “Check ingredients or brands” for variable ingredients, such as stock, sauces or packaged blends. “Not listed” never certifies a product or kitchen.</p>
+  <label class="allergen-tick"><input type="checkbox" name="allergen_review_confirmed" value="1"><span>Save these review choices for this version of the recipe</span></label>
+  <?php foreach (allergen_groups() as $group => $labels): ?>
+  <fieldset><legend><?= h($group) ?></legend><div class="allergen-review-grid">
+    <?php foreach ($labels as $key => $label): ?><label><span><?= h($label) ?></span><select name="allergen_states[<?= h($key) ?>]">
+      <option value="">Not reviewed</option>
+      <?php foreach (allergen_states() as $state => $description): ?><option value="<?= h($state) ?>" <?= ($reviewStates[$key] ?? '') === $state ? 'selected' : '' ?>><?= h($description) ?></option><?php endforeach; ?>
+    </select></label><?php endforeach; ?>
+  </div></fieldset>
+  <?php endforeach; ?>
+  <small>Edits to the ingredients, method, title, summary or notes invalidate the old review unless you explicitly review the new version. Blank choices never qualify for an allergy filter.</small>
+</div>
 <div class="form-section"><p class="card-kicker">Picture</p><label class="upload-field"><span>Recipe image</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WebP. Maximum 8 MB.</small></label><?php if (!empty($edit['image'])): ?><img class="admin-image-preview" src="<?= h($edit['image']) ?>" alt="Current recipe image"><?php endif; ?></div>
 <button class="button button-primary" type="submit"><?= $edit ? 'Save changes' : 'Publish recipe' ?> <span aria-hidden="true">↗</span></button>
 </form>

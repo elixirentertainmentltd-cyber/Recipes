@@ -40,3 +40,30 @@ Before release, check 320px, 390px, 768px and desktop layouts, keyboard menus, p
 ## Simplified recipe browsing
 
 Public browsing now uses search and dish type only. Cuisine, occasion and tags have been removed from the public pages, admin forms and advertised API schema. Old query parameters no longer filter results. Older imports can still contain the retired fields; their values are ignored. Editing a recipe preserves any legacy stored metadata without showing it, and new recipes omit these fields. Recipe storage and backups are unchanged.
+
+## Recipe finder and allergen review
+
+The finder supports multi-word ingredient search, dish type, total time and
+sorting. Pages contain 24 results and preserve the selected filters. Older
+dish-type links still work. The recipe page has a printable ingredient list,
+an optional one-step cooking view, and checklist/copy controls.
+
+The admin review uses individual states for the 14 UK regulated allergen
+groups and four additional ingredients (corn, tomatoes, oranges and peas).
+The public avoidance filter includes only recipes explicitly marked as
+**not listed in the written recipe** for every selection. Unreviewed
+recipes, positive matches and brand-dependent checks do not qualify.
+No keyword scan, import or missing field implies an allergen is absent.
+Review optional additions, toppings, seasoning and notes before confirming,
+and use the brand-check state for variable products. Readers must still check
+the product labels and avoid cross-contact. None of the states is a guarantee
+about a food someone makes.
+
+Starter annotations were checked against eight existing written recipes;
+they apply only when that exact recipe fingerprint matches. Explicit review
+from the editor takes precedence. Any change to the title, summary, ingredient
+list, method or notes invalidates the old review until explicitly reviewed
+again. Bulk import does not confirm allergen reviews. This release does not
+replace the hosted recipe data, change credentials, or require a database
+migration. Check the live starter matches after deployment before reporting
+that reviews are available publicly.

@@ -20,5 +20,7 @@ jobs:
         run: python3 tests/render.py
       - name: Validate imports and API access
         run: python3 tests/import.py
+      - name: Check allergen review boundaries
+        run: php tests/allergens.php
       - name: Check JavaScript syntax
         run: node --check script.js

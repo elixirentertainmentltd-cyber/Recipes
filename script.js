@@ -34,3 +34,85 @@ if (printButton) {
   printButton.hidden = false;
   printButton.addEventListener('click', () => window.print());
 }
+
+// These cooking tools keep no allergy choices or ingredient selections on a server.
+const guide = document.querySelector('.ingredients-card');
+if (guide) {
+  const controls = guide.querySelector('.checklist-tools');
+  const status = guide.querySelector('[data-ingredient-status]');
+  const choices = [...guide.querySelectorAll('input[type=checkbox]')];
+  if (controls && status && choices.length) {
+    const reset = controls.querySelector('.ingredient-reset');
+    const copy = controls.querySelector('.ingredient-copy');
+    const refresh = () => {
+      status.textContent = `${choices.filter(box => box.checked).length} of ${choices.length} checked`;
+    };
+    controls.hidden = false;
+    reset.hidden = false;
+    guide.addEventListener('change', refresh);
+    reset.addEventListener('click', () => {
+      choices.forEach(box => { box.checked = false; });
+      refresh();
+    });
+    if (navigator.clipboard?.writeText) {
+      copy.hidden = false;
+      copy.addEventListener('click', async () => {
+        const lines = [...guide.querySelectorAll('li')].map(li => li.textContent.trim()).filter(Boolean);
+        try {
+          await navigator.clipboard.writeText(lines.join('\n'));
+          status.textContent = 'Ingredient list copied.';
+        } catch (_) {
+          status.textContent = 'Could not copy. You can still select and copy the list.';
+        }
+      });
+    }
+    refresh();
+  }
+}
+
+const cook = document.querySelector('[data-cook-mode]');
+const method = document.querySelector('.method-card');
+const stepList = method?.querySelector('ol');
+if (cook && stepList && stepList.children.length) {
+  const controls = method.querySelector('.cook-controls');
+  const status = method.querySelector('[data-cook-status]');
+  const previous = method.querySelector('[data-cook-prev]');
+  const next = method.querySelector('[data-cook-next]');
+  const exit = method.querySelector('[data-cook-exit]');
+  const steps = [...stepList.children];
+  let active = false;
+  let step = 0;
+  function render() {
+    cook.setAttribute('aria-pressed', String(active));
+    controls.hidden = !active;
+    steps.forEach((li, i) => { li.hidden = active && i !== step; });
+    previous.disabled = step === 0;
+    next.disabled = step === steps.length - 1;
+    if (active) status.textContent = `Step ${step + 1} of ${steps.length}`;
+  }
+  function toggleCook(on) {
+    active = on;
+    render();
+    if (!on) { cook.focus(); return; }
+    const heading = method.querySelector('h2');
+    heading.setAttribute('tabindex', '-1');
+    heading.focus();
+  }
+  cook.hidden = false;
+  cook.addEventListener('click', () => toggleCook(!active));
+  previous.addEventListener('click', () => {
+    if (step > 0) { step--; render(); if (previous.disabled) next.focus(); }
+  });
+  next.addEventListener('click', () => {
+    if (step < steps.length - 1) { step++; render(); if (next.disabled) previous.focus(); }
+  });
+  exit.addEventListener('click', () => toggleCook(false));
+  render();
+}
+
+const allergyOptions = document.getElementById('allergy-filters');
+function revealAllergyOptions() {
+  if (allergyOptions && window.location.hash === '#allergy-filters') allergyOptions.open = true;
+}
+revealAllergyOptions();
+window.addEventListener('hashchange', revealAllergyOptions);
