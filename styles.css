@@ -89,3 +89,32 @@ label.allergen-tick{display:flex;align-items:center;gap:9px;padding:7px 9px;min-
 .ingredient-pills button span{color:var(--cyan);margin-left:.25em}
 .ingredient-clear{border:0;background:transparent;text-decoration:underline;padding-left:0}
 #ingredient-entry,#recipe-results{scroll-margin-top:110px}
+
+/* Compact, mobile-first shortcuts. Long allergy details stay in their own disclosure. */
+.diet-quick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 25px;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.diet-quick fieldset{border:0;padding:0;margin:0;min-width:0}
+.diet-quick legend{font-size:.72rem;font-weight:800;color:#d3cddc;padding:0;margin-bottom:4px}
+.diet-pills{display:flex;flex-wrap:wrap;gap:6px}
+label.diet-pill{display:inline-flex;align-items:center;gap:5px;border-radius:24px;min-height:44px;padding:5px 9px;border:1px solid #5d526a;background:#211b29;font-size:.84rem;line-height:1.2;color:#f9f3ff;cursor:pointer}
+.diet-pill input[type=checkbox]{width:14px;height:14px;min-height:14px;flex:0 0 14px;margin:0;padding:0}
+.diet-pill:has(input:checked){background:#263b38;border-color:var(--cyan);color:#e7fffa}
+.diet-quick p{flex:0 0 100%;margin:0;color:#c6bdcf;font-size:.76rem;line-height:1.4}
+.allergy-filters .extra-diet{margin-block:8px 12px}
+@media(max-width:540px){
+ .recipe-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .recipe-filters>.search-field{grid-column:1/-1}
+ .recipe-filters input[type=search],.recipe-filters select{min-height:44px;padding:8px 10px}
+ .recipe-filters label{gap:4px}
+ .recipe-filters .recipe-finder-actions .button{min-height:46px}
+ .recipe-grid{gap:16px}
+ .recipe-card-media:not(:has(img)){aspect-ratio:7/2;background:linear-gradient(120deg,#332043,#171925)}
+ .recipe-card-media .recipe-placeholder{min-height:0;place-content:center end;padding-right:18px}
+ .recipe-card-media .recipe-placeholder span{font-size:1.6rem;opacity:.5}
+ .recipe-card-body{padding:17px 20px}
+ .recipe-card-body h3{font-size:1.32rem;margin:7px 0}
+}
+
+.meal-shortcuts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px}
+.meal-shortcuts button{min-height:44px;padding:6px 12px;border:1px solid #5e475a;border-radius:10px;background:#2d1c2c;color:#ffe9f4;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer}
+.meal-shortcuts button[aria-pressed=true]{background:#663b56;border-color:#ef90c1}
+@media(max-width:540px){.site-header{background:#0d0c10}}
