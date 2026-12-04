@@ -16,9 +16,9 @@ return [
 
     // Everyday lunch and dinner checks. Dried lentils: check for gluten cross-contact on pack.
     'air-fryer-smoky-paprika-chicken-thighs' => ['fingerprint' => '8430be79ef11fb5a605daa0597b90a57d8ba9f9a832be0267778f8b03c3dc29e', 'states' => $notListed],
-    'smoky-chicken-and-sweetcorn-fajita-rice-bowls' => ['fingerprint' => '9aeef1c13de6a230b12ebbbb711856caa95eda8d607d4bbd3573840e05ed3363', 'states' => array_replace($notListed, ['maize' => 'contains'])],
-    'lemony-chickpea-and-spinach-sweet-potatoes' => ['fingerprint' => '4719cd2976c97356095c9117e15aababdbba8fa9e1ab86b082c987117d9c1d12', 'states' => $notListed, 'diet' => 'vegan'],
-    'smoky-butter-bean-jacket-potatoes' => ['fingerprint' => 'dc5badc4af80c3dc83a119747e1f2b27f36e4bf8c8712ba49ff2d3086718ee57', 'states' => array_replace($notListed, ['milk' => 'contains', 'tomato' => 'contains']), 'diet' => 'vegetarian'],
+    'smoky-chicken-and-sweetcorn-fajita-rice-bowls' => ['fingerprint' => '99d13531c56d129c51c21b2bea684a4624a555bec6b002bfea69f04f38c43965', 'states' => array_replace($notListed, ['maize' => 'contains'])],
+    'lemony-chickpea-and-spinach-sweet-potatoes' => ['fingerprint' => '699902876e06893c38f6f055f4e631bf1ea6d4ec8a72d11fcd00685f497e79f1', 'states' => $notListed, 'diet' => 'vegan'],
+    'smoky-butter-bean-jacket-potatoes' => ['fingerprint' => 'bc54dfcc5077141971f899c702fe7ab9d3ab386e29185b3fd2b9e3a45ece992d', 'states' => array_replace($notListed, ['milk' => 'contains', 'tomato' => 'contains']), 'diet' => 'vegetarian'],
     'green-lentil-carrot-and-cumin-salad' => ['fingerprint' => '0330b5521fa97873b30baed76c0bbfbb03ab259bc254c50420677f759550c93a', 'states' => array_replace($notListed, ['gluten-cereals' => 'check']), 'diet' => 'vegan'],
     'garlic-rosemary-chicken-thigh-traybake' => ['fingerprint' => '94cdb9022198aa68101352017d5e18095072453a5c53c560f1ea5359a83be76e', 'states' => $notListed],
 ];

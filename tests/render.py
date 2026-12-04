@@ -52,6 +52,9 @@ with tempfile.TemporaryDirectory() as directory:
     html,page=render('index.php',{'q':'no such dish'}); assert page.cards==0 and 'Clear filters' in html
     html,page=render('index.php',recipes=[]); assert page.cards==0 and 'recipe-book-cover' in html
     html,page=render('recipe.php',{'slug':'pasta'}); assert page.checks==2 and 'id="method"' in html and 'Print recipe' in html
+    seasoning = dict(fixtures[0],ingredients=['## Sauce','Salt and black pepper','2 tomatoes','Black pepper','1 tbsp olive oil'])
+    html,page=render('recipe.php',{'slug':'pasta'},recipes=[seasoning])
+    assert page.checks==4 and '"recipeIngredient":["Salt and black pepper","2 tomatoes","Black pepper","1 tbsp olive oil"]' in html
     html,page=render('recipe.php',{'slug':'missing'}); assert '404 / Missing recipe' in html
     html,page=render('admin.php'); assert 'name="password"' in html and 'name="ingredients"' not in html
     html,page=render('admin.php',admin=True); assert 'name="ingredients"' in html and 'Publish recipe' in html
