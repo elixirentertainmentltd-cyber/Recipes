@@ -114,6 +114,14 @@ const allergyOptions = document.getElementById('allergy-filters');
 const filterDrawer = document.getElementById('finder-drawer');
 function openRequestedFilters() {
   const current = window.location.hash;
+  if (current === '#recipe-results') {
+    const results = document.getElementById('recipe-results');
+    if (results) {
+      results.focus({ preventScroll: true });
+      requestAnimationFrame(() => results.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    }
+    return;
+  }
   if (!['#allergy-filters', '#ingredient-entry', '#finder-drawer'].includes(current)) return;
   if (filterDrawer) filterDrawer.open = true;
   if (allergyOptions && current !== '#finder-drawer') allergyOptions.open = true;

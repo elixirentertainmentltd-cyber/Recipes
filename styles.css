@@ -121,7 +121,8 @@ label.diet-pill{display:inline-flex;align-items:center;gap:5px;border-radius:24p
 
 /* A recipe index, not a settings screen. Keep lengthy controls behind the disclosure. */
 .recipe-library-band{background:#f6f1e8;color:#2d211b;padding:clamp(30px,5vw,60px) 0}
-.recipe-library-band .recipes-section{padding-block:0;scroll-margin-top:112px}
+.recipe-library-band .recipes-section{padding-block:0;scroll-margin-top:10px}
+#recipe-results:focus{outline:none}
 .recipe-library-band .section-intro{margin-bottom:16px}
 .recipe-library-band .section-number{color:#81463a;font-size:.69rem;letter-spacing:.16em}
 .recipe-library-band h2{font-size:clamp(1.8rem,3.5vw,3.35rem);letter-spacing:-.05em;line-height:1.08;color:#2a211d}
@@ -143,7 +144,7 @@ label.diet-pill{display:inline-flex;align-items:center;gap:5px;border-radius:24p
 .recipe-library-band .recipe-card:hover{border-color:#a77f69}
 .recipe-library-band .recipe-card-media{aspect-ratio:16/9}
 .recipe-library-band .recipe-card-body{padding:14px 16px;display:flex;flex-direction:column}
-.recipe-library-band .recipe-card-meta{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin:0;color:#5f5046;font-size:.78rem;font-weight:700}
+.recipe-library-band .recipe-card-body>p.recipe-card-meta{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin:0;color:#5f5046;font-size:.78rem;font-weight:700}
 .recipe-kind{padding:2px 7px;border-radius:6px;background:#f3e6d5;color:#6c3d2d;font-size:.74rem}
 .recipe-library-band .recipe-card h3{font-size:clamp(1.15rem,2vw,1.47rem);line-height:1.24;letter-spacing:-.035em;margin:7px 0 1px}
 .recipe-library-band .recipe-card h3 a:hover{text-decoration:underline;text-underline-offset:.16em}
@@ -169,3 +170,9 @@ label.diet-pill{display:inline-flex;align-items:center;gap:5px;border-radius:24p
  .recipe-library-band .recipe-card-media img{height:100%;width:100%;object-fit:cover}
  .recipe-library-band .recipe-card-foot{padding-top:0}
 }
+
+.featured-text-only{background:linear-gradient(135deg,#291f2e,#151318);border-color:#514259}
+.featured-text-only .featured-copy{padding-block:clamp(18px,4vw,30px)}
+
+.recipe-result-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 8px;min-height:44px}
+.recipe-library-band .recipe-result-meta .results-count{margin:0}

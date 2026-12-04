@@ -191,8 +191,8 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
     </div>
     <div class="hero-stage reveal">
       <?php if ($featured): ?>
-      <a class="featured-recipe" href="<?= h(recipe_url($featured)) ?>">
-        <div class="featured-media"><?php if (!empty($featured['image'])): ?><img src="<?= h($featured['image']) ?>" alt="<?= h($featured['title'] ?? '') ?>" fetchpriority="high"><?php else: ?><div class="recipe-placeholder"><span aria-hidden="true">✦</span><p>Something good is cooking.</p></div><?php endif; ?></div>
+      <a class="featured-recipe<?= empty($featured['image']) ? ' featured-text-only' : '' ?>" href="<?= h(recipe_url($featured)) ?>">
+        <?php if (!empty($featured['image'])): ?><div class="featured-media"><img src="<?= h($featured['image']) ?>" alt="" fetchpriority="high"></div><?php endif; ?>
         <div class="featured-copy"><p class="card-kicker"><?= $usingAllergies ? 'From your filtered results' : 'From the recipe book' ?></p><h2><?= h($featured['title'] ?? '') ?></h2><p><?= total_time($featured) ?> min · <?= h($featured['category'] ?? 'Recipe') ?></p><span class="text-link">Make this <span aria-hidden="true">↗</span></span></div>
       </a>
       <?php else: ?>
@@ -223,7 +223,6 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
         <button type="submit" form="recipe-finder" name="finder_action" value="quick-lunch" <?= $browseValue === 'Lunch' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Lunch</button>
         <button type="submit" form="recipe-finder" name="finder_action" value="quick-30" <?= $time === '30' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>30 min or less</button>
       </div>
-      <?php if ($refined || $page > 1): ?><button type="submit" form="recipe-finder" name="finder_action" value="clear-finder" class="quiet-clear">Clear filters</button><?php endif; ?>
     </div>
     <details class="finder-drawer" id="finder-drawer" <?= ($_GET['finder_open'] ?? '') === '1' ? 'open' : '' ?>>
       <summary><span>Search &amp; filters<?php $selectedCount = count($diets) + count($avoid) + count($excludeTerms); if ($selectedCount): ?> <span class="selected-filters-count"><?= $selectedCount ?></span><?php endif; ?></span><span class="finder-drawer-icon" aria-hidden="true"></span></summary>
@@ -280,7 +279,10 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
     <?php if ($usingTextExclusions): ?><p class="filter-notice"><?= $invalidExclude ? 'An ingredient filter was not recognised. No recipes are shown until it is corrected.' : 'Text filter active. Not an allergy check.' ?></p><?php endif; ?>
     <?php if ($invalidDiet): ?><p class="filter-notice">A dietary filter was not recognised. Clear filters and try again.</p><?php endif; ?>
     <?php if (in_array('gluten-free', $diets, true)): ?><p class="filter-notice">For coeliac disease, check labels, use only oats labelled gluten free if you eat oats, and avoid cross-contact during preparation. <a href="https://www.coeliac.org.uk/living-with-coeliac-disease/food-and-drink/cooking-at-home/back-to-basics/">Coeliac UK guidance</a>.</p><?php endif; ?>
+    <div class="recipe-result-meta">
     <p class="results-count" role="status"><?= number_format($resultCount) ?> recipe<?= $resultCount === 1 ? '' : 's' ?><?= $refined ? ' found' : ' in the recipe book' ?><?= $pageCount > 1 ? ' · Page ' . $page . ' of ' . $pageCount : '' ?></p>
+      <?php if ($refined || $page > 1): ?><button type="submit" form="recipe-finder" name="finder_action" value="clear-finder" class="quiet-clear">Clear filters</button><?php endif; ?>
+    </div>
     <?php if (!$resultCount): ?>
       <div class="empty-state reveal"><span aria-hidden="true">🍳</span><h3><?= ($usingAllergies || $usingDiet) ? 'No reviewed matches for these choices.' : 'No recipes found yet.' ?></h3><p><?= ($usingAllergies || $usingDiet) ? 'Nothing reviewed matches all these choices. Try another dish type or cooking time without changing the ingredients you need to avoid.' : ($recipes ? 'Try a different search or clear your filters to explore the recipe book.' : 'The recipe book is getting started. Check back soon for something delicious.') ?></p><?php if ($recipes): ?><button form="recipe-finder" type="submit" name="finder_action" value="clear-finder" class="button button-primary">Clear filters</button><?php elseif (is_admin()): ?><a class="button button-primary" href="/admin.php">Add a recipe</a><?php endif; ?></div>
     <?php else: ?>
