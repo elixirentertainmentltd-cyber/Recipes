@@ -34,6 +34,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     foreach (['q', 'browse', 'time', 'sort'] as $name) {
         if (is_string($_POST[$name] ?? null) && $_POST[$name] !== '') $next[$name] = mb_substr($_POST[$name], 0, 120);
     }
+    if ($action === 'quick-dinner' || $action === 'quick-lunch') $next['browse'] = $action === 'quick-dinner' ? 'category:Dinner' : 'category:Lunch';
+    if ($action === 'quick-30') $next['time'] = '30';
     foreach (['avoid' => allergen_labels(), 'diet' => dietary_filters()] as $name => $options) {
         $posted = $_POST[$name] ?? [];
         if (is_array($posted)) {
@@ -61,8 +63,8 @@ if (str_starts_with($browse, 'category:')) {
 $browse = $browseValue !== '' ? 'category:' . $browseValue : '';
 $timeOptions = ['15' => '15 minutes or less', '30' => '30 minutes or less', '60' => '1 hour or less'];
 $time = is_string($_GET['time'] ?? null) && isset($timeOptions[$_GET['time']]) ? $_GET['time'] : '';
-$sortOptions = ['latest' => 'Newest first', 'quickest' => 'Quickest first', 'az' => 'A to Z'];
-$sort = is_string($_GET['sort'] ?? null) && isset($sortOptions[$_GET['sort']]) ? $_GET['sort'] : 'latest';
+$sortOptions = ['recommended' => 'Recommended', 'latest' => 'Newest first', 'quickest' => 'Quickest first', 'az' => 'A to Z'];
+$sort = is_string($_GET['sort'] ?? null) && isset($sortOptions[$_GET['sort']]) ? $_GET['sort'] : 'recommended';
 $labels = allergen_labels();
 $rawAvoid = $_GET['avoid'] ?? [];
 $invalidAvoid = !is_array($rawAvoid) || count($rawAvoid) > count($labels);
@@ -100,7 +102,7 @@ if (!$invalidDiet) foreach ($rawDiets as $code) {
 }
 $diets = array_values($diets);
 $usingDiet = $diets !== [] || $invalidDiet;
-$refined = $q !== '' || $browse !== '' || $time !== '' || $sort !== 'latest' || $usingAllergies || $usingTextExclusions || $usingDiet;
+$refined = $q !== '' || $browse !== '' || $time !== '' || $sort !== 'recommended' || $usingAllergies || $usingTextExclusions || $usingDiet;
 $terms = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 usort($recipes, static fn($a, $b) => strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? '')));
 $basic = array_values(array_filter($recipes, static function (array $recipe) use ($terms, $browseValue, $time): bool {
@@ -119,7 +121,19 @@ $basic = array_values(array_filter($recipes, static function (array $recipe) use
 $filtered = $invalidAvoid || $invalidExclude || $invalidDiet ? [] : array_values(array_filter($basic,
     static fn($r) => allergen_matches($r, $avoid) && recipe_matches_diet($r, $diets) && !recipe_mentions_excluded_ingredient($r, $excludeTerms)
 ));
-if ($sort === 'quickest') {
+if ($sort === 'recommended') {
+    $picks = array_flip(['garlic-rosemary-chicken-thigh-traybake', 'lemony-chickpea-and-spinach-sweet-potatoes',
+        'smoky-chicken-and-sweetcorn-fajita-rice-bowls', 'green-lentil-carrot-and-cumin-salad',
+        'smoky-butter-bean-jacket-potatoes', 'air-fryer-smoky-paprika-chicken-thighs']);
+    $kind = static function (array $r) use ($picks): array {
+        $slug = $r['slug'] ?? '';
+        if (isset($picks[$slug])) return [0, $picks[$slug]];
+        $category = mb_strtolower((string) ($r['category'] ?? ''));
+        return [in_array($category, ['dinner', 'lunch', 'main course', 'one-pot', 'curry', 'slow cooker', 'pasta', 'pie', 'air fryer'], true) ? 1
+            : (in_array($category, ['drinks', 'side dish'], true) ? 3 : 2), 0];
+    };
+    usort($filtered, static fn($a, $b) => $kind($a) <=> $kind($b));
+} elseif ($sort === 'quickest') {
     usort($filtered, static fn($a, $b) => (total_time($a) ?: PHP_INT_MAX) <=> (total_time($b) ?: PHP_INT_MAX));
 } elseif ($sort === 'az') {
     usort($filtered, static fn($a, $b) => strnatcasecmp((string) ($a['title'] ?? ''), (string) ($b['title'] ?? '')));
@@ -130,10 +144,10 @@ $pageCount = max(1, (int) ceil($resultCount / $perPage));
 $requestedPage = is_string($_GET['page'] ?? null) ? filter_var($_GET['page'], FILTER_VALIDATE_INT) : false;
 $page = max(1, min($pageCount, $requestedPage ?: 1));
 $visibleRecipes = array_slice($filtered, ($page - 1) * $perPage, $perPage);
-$featured = $usingAllergies || $usingTextExclusions || $usingDiet ? ($filtered[0] ?? null) : ($recipes[0] ?? null);
+$featured = $filtered[0] ?? null;
 $pageLink = static function (int $n) use ($q, $browse, $time, $sort, $avoid, $excludeText, $diets, $useSessionTerms): string {
     $params = array_filter(['q' => $q, 'browse' => $browse, 'time' => $time,
-        'sort' => $sort === 'latest' ? '' : $sort, 'avoid' => $avoid, 'diet' => $diets, 'exclude' => $excludeText, 'use_exclusions' => $useSessionTerms ? '1' : '', 'page' => $n > 1 ? $n : null],
+        'sort' => $sort === 'recommended' ? '' : $sort, 'avoid' => $avoid, 'diet' => $diets, 'exclude' => $excludeText, 'use_exclusions' => $useSessionTerms ? '1' : '', 'page' => $n > 1 ? $n : null],
         static fn($v) => $v !== '' && $v !== [] && $v !== null);
     return '/' . ($params ? '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986) : '') . '#recipes';
 };
@@ -150,7 +164,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=6-ingredients">
+  <link rel="stylesheet" href="/styles.css?v=7-finder">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -178,7 +192,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
       <?php if ($featured): ?>
       <a class="featured-recipe" href="<?= h(recipe_url($featured)) ?>">
         <div class="featured-media"><?php if (!empty($featured['image'])): ?><img src="<?= h($featured['image']) ?>" alt="<?= h($featured['title'] ?? '') ?>" fetchpriority="high"><?php else: ?><div class="recipe-placeholder"><span aria-hidden="true">✦</span><p>Something good is cooking.</p></div><?php endif; ?></div>
-        <div class="featured-copy"><p class="card-kicker"><?= $usingAllergies ? 'From your filtered results' : 'Fresh from the recipe book' ?></p><h2><?= h($featured['title'] ?? '') ?></h2><p><?= total_time($featured) ?> min · <?= h($featured['category'] ?? 'Recipe') ?></p><span class="text-link">Make this <span aria-hidden="true">↗</span></span></div>
+        <div class="featured-copy"><p class="card-kicker"><?= $usingAllergies ? 'From your filtered results' : 'From the recipe book' ?></p><h2><?= h($featured['title'] ?? '') ?></h2><p><?= total_time($featured) ?> min · <?= h($featured['category'] ?? 'Recipe') ?></p><span class="text-link">Make this <span aria-hidden="true">↗</span></span></div>
       </a>
       <?php else: ?>
       <div class="recipe-book-cover"><p class="card-kicker">The Elixir recipe book</p><img src="/assets/elixir-recipes-logo.webp" alt="You Batter Believe It, Elixir Recipes" width="220" height="110"><p>Everyday favourites.<br>A little kitchen magic.</p><a class="text-link" href="#browse">Find your next favourite <span aria-hidden="true">↓</span></a></div>
@@ -200,25 +214,42 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
     <div class="section-intro reveal" id="browse">
       <p class="section-number">02 / Browse the recipe book</p>
       <h2>What are we making?</h2>
-      <p>Search the recipe book or narrow it down by dish type, time and ingredients you need to avoid.</p>
+      <p>Find a proper lunch or dinner, then narrow it down to what works for you.</p>
     </div>
 
     <form class="recipe-filters reveal" method="post" action="/#recipes" id="recipe-finder">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-      <label class="search-field"><span>Search recipes</span><input type="search" name="q" maxlength="120" value="<?= h($q) ?>" placeholder="Try chicken lemon, oats or pasta"></label>
+      <button hidden type="submit" name="finder_action" value="find">Submit recipe search</button>
+      <div class="meal-shortcuts" role="group" aria-label="Quick recipe searches">
+        <button type="submit" name="finder_action" value="quick-dinner" <?= $browseValue === 'Dinner' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Dinner</button>
+        <button type="submit" name="finder_action" value="quick-lunch" <?= $browseValue === 'Lunch' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Lunch</button>
+        <button type="submit" name="finder_action" value="quick-30" <?= $time === '30' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>30 min or less</button>
+      </div>
+      <label class="search-field"><span>Search recipes</span><input type="search" name="q" data-finder-search maxlength="120" value="<?= h($q) ?>" placeholder="Try chicken traybake or chickpeas"></label>
       <label><span>Dish type</span><select name="browse"><option value="">Any dish type</option><?php foreach ($browseOptions['category'] as $item): $value = 'category:' . $item; ?><option value="<?= h($value) ?>" <?= $browse === $value ? 'selected' : '' ?>><?= h($item) ?></option><?php endforeach; ?></select></label>
       <label><span>Total time</span><select name="time"><option value="">Any time</option><?php foreach ($timeOptions as $v => $label): ?><option value="<?= h((string)$v) ?>" <?= $time === (string)$v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
       <label><span>Sort by</span><select name="sort"><?php foreach ($sortOptions as $v => $label): ?><option value="<?= h($v) ?>" <?= $sort === $v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
-      <fieldset class="diet-filters" id="dietary-filters" aria-describedby="diet-help">
-        <legend>Dietary filters</legend>
-        <p id="diet-help">Matches reviewed recipes as written. If you need dairy-free food or have coeliac disease, check product labels and avoid cross-contact. A match is not a free-from guarantee.</p>
-        <div class="allergen-checkboxes">
-          <?php foreach ($dietOptions as $code => $label): ?><label class="allergen-tick"><input type="checkbox" name="diet[]" value="<?= h($code) ?>" <?= in_array($code, $diets, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label><?php endforeach; ?>
+      <div class="diet-quick" id="dietary-filters">
+        <fieldset aria-describedby="diet-help"><legend>Eating style</legend><div class="diet-pills">
+          <?php foreach (['vegetarian' => 'Vegetarian', 'vegan' => 'Vegan'] as $code => $label): ?>
+            <label class="diet-pill"><input type="checkbox" name="diet[]" value="<?= h($code) ?>" <?= in_array($code, $diets, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label>
+          <?php endforeach; ?>
+        </div></fieldset>
+        <fieldset aria-describedby="diet-help"><legend>Leave out</legend><div class="diet-pills">
+          <?php foreach (['dairy-free' => 'Milk', 'gluten-free' => 'Gluten', 'egg-free' => 'Eggs', 'nut-free' => 'Nuts'] as $code => $label): ?>
+            <label class="diet-pill"><input type="checkbox" name="diet[]" value="<?= h($code) ?>" aria-label="<?= h($dietOptions[$code]) ?>" <?= in_array($code, $diets, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label>
+          <?php endforeach; ?>
+        </div></fieldset>
+        <p id="diet-help">Reviewed recipe ingredients only. Check labels and cross-contact for allergies or coeliac disease.</p>
+      </div>
+      <details class="allergy-filters" id="allergy-filters" <?= $usingAllergies || $usingTextExclusions || $useSessionTerms || in_array('soya-free', $diets, true) || in_array('sesame-free', $diets, true) ? 'open' : '' ?>>
+        <summary>More ingredients to avoid<?= $avoid ? ' (' . count($avoid) . ' selected)' : '' ?></summary>
+        <p id="allergy-help">Only reviewed recipes with none of your selected ingredients listed are shown. This is not a free-from guarantee.</p>
+        <div class="diet-pills extra-diet">
+          <?php foreach (['soya-free' => 'Soya', 'sesame-free' => 'Sesame'] as $code => $label): ?>
+            <label class="diet-pill"><input type="checkbox" name="diet[]" value="<?= h($code) ?>" aria-label="<?= h($dietOptions[$code]) ?>" <?= in_array($code, $diets, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label>
+          <?php endforeach; ?>
         </div>
-      </fieldset>
-      <details class="allergy-filters" id="allergy-filters" <?= $usingAllergies || $usingTextExclusions || $useSessionTerms ? 'open' : '' ?>>
-        <summary>Ingredients to avoid<?= $avoid ? ' (' . count($avoid) . ' selected)' : '' ?></summary>
-        <p id="allergy-help">Only matches recipes where each selected item was reviewed and is not listed. Unreviewed recipes and recipes that need a brand check are excluded. This is not a free-from guarantee. Read full labels, including “may contain” warnings, and check for cross-contact.</p>
         <?php foreach (allergen_groups() as $group => $items): ?><fieldset aria-describedby="allergy-help"><legend><?= h($group) ?></legend><div class="allergen-checkboxes">
           <?php foreach ($items as $code => $label): ?><label class="allergen-tick"><input type="checkbox" name="avoid[]" value="<?= h($code) ?>" <?= in_array($code, $avoid, true) ? 'checked' : '' ?>><span><?= h($label) ?></span></label><?php endforeach; ?>
         </div></fieldset><?php endforeach; ?>
@@ -244,7 +275,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
     <?php if (in_array('gluten-free', $diets, true)): ?><div class="filter-notice">For coeliac disease, check labels, use only oats labelled gluten free if you eat oats, and avoid cross-contact during preparation. <a href="https://www.coeliac.org.uk/living-with-coeliac-disease/food-and-drink/cooking-at-home/back-to-basics/">Coeliac UK guidance</a>.</div><?php endif; ?>
     <p id="recipe-results" class="results-count" role="status" tabindex="-1"><?= number_format($resultCount) ?> recipe<?= $resultCount === 1 ? '' : 's' ?><?= $refined ? ' found' : ' in the recipe book' ?><?= $pageCount > 1 ? ' · Page ' . $page . ' of ' . $pageCount : '' ?></p>
     <?php if (!$resultCount): ?>
-      <div class="empty-state reveal"><span aria-hidden="true">🍳</span><h3><?= ($usingAllergies || $usingDiet) ? 'No reviewed matches for these choices.' : 'No recipes found yet.' ?></h3><p><?= ($usingAllergies || $usingDiet) ? 'Recipes without a complete check for your selection are not shown. No match does not tell you whether another recipe is suitable.' : ($recipes ? 'Try a different search or clear your filters to explore the recipe book.' : 'The recipe book is getting started. Check back soon for something delicious.') ?></p><?php if ($recipes): ?><button form="recipe-finder" type="submit" name="finder_action" value="clear-finder" class="button button-primary">Clear filters</button><?php elseif (is_admin()): ?><a class="button button-primary" href="/admin.php">Add a recipe</a><?php endif; ?></div>
+      <div class="empty-state reveal"><span aria-hidden="true">🍳</span><h3><?= ($usingAllergies || $usingDiet) ? 'No reviewed matches for these choices.' : 'No recipes found yet.' ?></h3><p><?= ($usingAllergies || $usingDiet) ? 'Nothing reviewed matches all these choices. Try another dish type or cooking time without changing the ingredients you need to avoid.' : ($recipes ? 'Try a different search or clear your filters to explore the recipe book.' : 'The recipe book is getting started. Check back soon for something delicious.') ?></p><?php if ($recipes): ?><button form="recipe-finder" type="submit" name="finder_action" value="clear-finder" class="button button-primary">Clear filters</button><?php elseif (is_admin()): ?><a class="button button-primary" href="/admin.php">Add a recipe</a><?php endif; ?></div>
     <?php else: ?>
       <div class="recipe-grid">
       <?php foreach ($visibleRecipes as $recipe): ?>
@@ -285,7 +316,7 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
 </main>
 
 <?php require __DIR__ . '/site-footer.php'; ?>
-<script src="/script.js?v=4-ingredients"></script>
+<script src="/script.js?v=5-finder"></script>
 </body>
 </html>
 

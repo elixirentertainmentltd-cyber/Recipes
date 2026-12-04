@@ -78,3 +78,9 @@ use explicit not-listed statuses for milk and the whole gluten cereal group,
 respectively. These are written-ingredient matches, not free-from guarantees.
 Vegetarian and vegan require explicit dietary review; vegan also matches
 vegetarian. Assumptions about titles, tags and missing reviews never qualify.
+
+The finder uses compact preference/ingredient controls, with the detailed
+allergen checklist collapsed until needed. Recommended is a meals-first
+order and does not alter eligibility; Newest, Quickest and A–Z remain.
+Six additional existing recipes have version-specific written-ingredient
+reviews. A visible method edit still invalidates their review.

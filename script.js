@@ -126,3 +126,17 @@ if (window.location.hash === '#ingredient-entry') {
     input.focus({ preventScroll: true });
   }
 }
+
+// A search Enter submits Find; an ingredient Enter always submits Add, not a meal shortcut.
+const finder = document.getElementById('recipe-finder');
+if (finder) {
+  finder.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return;
+    const action = event.target.id === 'ingredient-entry' ? 'add' : (event.target.matches('[data-finder-search]') ? 'find' : '');
+    const button = action && finder.querySelector('button:not([hidden])[value="' + action + '"]');
+    if (button && typeof finder.requestSubmit === 'function') {
+      event.preventDefault();
+      finder.requestSubmit(button);
+    }
+  });
+}

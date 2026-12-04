@@ -148,5 +148,12 @@ with tempfile.TemporaryDirectory() as directory:
     (root/"config.local.php").write_text("<?php return ['admin_password'=>'fixture-only', 'recipes_file'=>__DIR__.'/fixture.json'];")
     html,_=render('admin.php',{'edit':'a'},admin=True,recipes=[vegan])
     assert 'name="diet_style"' in html and 'value="vegan" selected' in html
+    meal = dict(fixtures[0], slug='garlic-rosemary-chicken-thigh-traybake', title='Dinner traybake', category='Dinner', created_at='2026-10-20')
+    drink = dict(fixtures[1], title='Newest juice', category='Drinks', created_at='2026-10-21')
+    html,_=render('index.php',recipes=[drink,meal])
+    assert html.index('Dinner traybake') < html.index('Newest juice')
+    assert 'Eating style' in html and 'Leave out' in html and 'More ingredients to avoid' in html
+    html,_=render('index.php',{'sort':'latest'},recipes=[drink,meal])
+    assert html.index('Newest juice') < html.index('Dinner traybake')
 print('Isolated page, filter and pagination checks passed, including 13 custom exclusion and 16 dietary scenarios.')
 
