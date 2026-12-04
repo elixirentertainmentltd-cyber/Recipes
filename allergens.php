@@ -88,6 +88,10 @@ function dietary_filters(): array
     return [
         'dairy-free' => 'Dairy-free: no milk ingredients listed',
         'gluten-free' => 'Gluten-free / coeliac: no gluten cereals listed',
+        'egg-free' => 'Eggs not listed',
+        'nut-free' => 'Peanuts and tree nuts not listed',
+        'soya-free' => 'Soya not listed',
+        'sesame-free' => 'Sesame not listed',
         'vegetarian' => 'Vegetarian',
         'vegan' => 'Vegan',
     ];
@@ -115,6 +119,10 @@ function recipe_matches_diet(array $recipe, array $filters): bool
         if (!match ($key) {
             'dairy-free' => ($review['milk'] ?? '') === 'not-listed',
             'gluten-free' => ($review['gluten-cereals'] ?? '') === 'not-listed',
+            'egg-free' => ($review['egg'] ?? '') === 'not-listed',
+            'nut-free' => ($review['peanut'] ?? '') === 'not-listed' && ($review['tree-nuts'] ?? '') === 'not-listed',
+            'soya-free' => ($review['soya'] ?? '') === 'not-listed',
+            'sesame-free' => ($review['sesame'] ?? '') === 'not-listed',
             'vegetarian' => $style === 'vegetarian' || $style === 'vegan',
             'vegan' => $style === 'vegan',
             default => false,

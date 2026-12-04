@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory() as directory:
         ({'exclude':'tomato','avoid':['milk']}, 0),
         ({'exclude':'mushroom','avoid':['milk','orange']}, 0),
         ({'exclude':['onions']}, 0),
-        ({'exclude':'a,b,c,d,e,f,g,h,i'}, 0),
+        ({'exclude':'aardvark,bandicoot,cicada,dormouse,echidna,finch,gecko,heron,iguana'}, 2),
         ({'exclude':'<img src=x onerror=alert(1)>'}, 2),
     ]:
         html,page=render('index.php',query,recipes=[safe,fixtures[1]])
@@ -128,6 +128,8 @@ with tempfile.TemporaryDirectory() as directory:
         ({'diet':['vegetarian']},[dairy,vegan,fixtures[1]],2),
         ({'diet':['vegan']},[dairy,vegan,conflict],1),
         ({'diet':['vegan','gluten-free']},[dairy,vegan],1),
+        ({'diet':['nut-free']},[reviewed(base, {'tree-nuts':'not-listed'}),reviewed(base, {'tree-nuts':'not-listed','peanut':'not-listed'})],1),
+        ({'diet':['egg-free','soya-free','sesame-free']},[reviewed(base, {'egg':'not-listed','soya':'not-listed','sesame':'check'}),reviewed(base, {'egg':'not-listed','soya':'not-listed','sesame':'not-listed'})],1),
         ({'diet':['vegetarian','dairy-free']},[dairy,vegan],1),
         ({'diet':['vegan'],'avoid':['orange']},[vegan],0),
         ({'diet':['vegetarian'],'exclude':'tomatoes'},[vegan],0),
@@ -146,5 +148,5 @@ with tempfile.TemporaryDirectory() as directory:
     (root/"config.local.php").write_text("<?php return ['admin_password'=>'fixture-only', 'recipes_file'=>__DIR__.'/fixture.json'];")
     html,_=render('admin.php',{'edit':'a'},admin=True,recipes=[vegan])
     assert 'name="diet_style"' in html and 'value="vegan" selected' in html
-print('Isolated page, filter and pagination checks passed, including 13 custom exclusion and 14 dietary scenarios.')
+print('Isolated page, filter and pagination checks passed, including 13 custom exclusion and 16 dietary scenarios.')
 

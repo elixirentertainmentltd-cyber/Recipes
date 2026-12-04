@@ -116,3 +116,13 @@ function revealAllergyOptions() {
 }
 revealAllergyOptions();
 window.addEventListener('hashchange', revealAllergyOptions);
+
+// Keep keyboard and mobile users at the entry after adding or removing an ingredient.
+if (window.location.hash === '#ingredient-entry') {
+  const input = document.getElementById('ingredient-entry');
+  if (input) {
+    const panel = input.closest('details');
+    if (panel) panel.open = true;
+    input.focus({ preventScroll: true });
+  }
+}

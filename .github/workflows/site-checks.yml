@@ -18,6 +18,8 @@ jobs:
         run: for file in *.php api/*.php tests/*.php; do php -l "$file" || exit 1; done
       - name: Render pages with disposable recipes
         run: python3 tests/render.py
+      - name: Exercise one-at-a-time ingredient filters
+        run: python3 tests/finder_session.py
       - name: Validate imports and API access
         run: python3 tests/import.py
       - name: Check allergen review boundaries
