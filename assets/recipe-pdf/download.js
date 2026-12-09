@@ -63,7 +63,7 @@
         const weight = item.heading ? 'bold' : 'normal';
         return lines(item.text, width, 9.4, weight).map((t, j, list) => ({
           t, weight, number: numbered && j === 0 ? String(i + 1).padStart(2, '0') : '',
-          gap: 4.6 + (j === list.length - 1 ? 2.1 : 0),
+          gap: 4.35 + (j === list.length - 1 ? 1.65 : 0),
           keep: item.heading && j === list.length - 1 ? 5 : 0,
         }));
       });
@@ -91,7 +91,7 @@
       }
       remaining = content.some(lane => lane.idx < lane.items.length);
       if (remaining) { newPage(); y = 37; }
-      else y = end + 5;
+      else y = end + 3;
     }
     function section(title, paragraphs) {
       y = ensure(y, 11);
@@ -101,9 +101,9 @@
         for (const line of lines(paragraph, wide, 9.2)) {
           y = ensure(y, 5); draw(line, left, y, 9.2); y += 4.6;
         }
-        y += 2;
+        y += 1.5;
       }
-      y += 3;
+      y += 2;
     }
     section('ALLERGEN INFORMATION', [
       ...(!recipe.reviewed ? ['Not yet reviewed. Do not rely on this recipe to decide if it is suitable for an allergy.'] : [
