@@ -34,7 +34,7 @@ $isIngredientHeading = static function (array $ingredients, int $index): bool {
         return false;
     }
 
-    if (mb_strlen($line) > 55 || preg_match('/\d/u', $line)) {
+    if (mb_strlen($line) > 55 || preg_match('/[\d¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/u', $line)) {
         return false;
     }
 
@@ -146,7 +146,7 @@ if ($recipe) {
 <footer class="print-brand-footer shell"><p>You Batter Believe It by We Are Elixir</p><p>Find more at <a href="https://youbatterbelieveit.co.uk/">https://youbatterbelieveit.co.uk/</a></p></footer>
 </article>
 <script type="application/json" id="recipe-pdf-data"><?= json_encode($recipePdf, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
-<script src="/assets/recipe-pdf/download.js?v=1" defer></script>
+<script src="/assets/recipe-pdf/download.js?v=2" defer></script>
 <?php endif; ?>
 </main>
 <?php require __DIR__ . '/site-footer.php'; ?><script src="/script.js?v=3-cook"></script>
