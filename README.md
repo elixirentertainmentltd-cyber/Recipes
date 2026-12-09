@@ -89,3 +89,9 @@ The recipe library leads with compact results. Search and filters open on demand
 shortcut buttons preserve pending filters. Blank artwork is never rendered
 as a recipe photo. Dietary labels stay short and the written ingredient
 limitations remain in the finder and each recipe's allergen guidance.
+
+## Recipe downloads
+
+Every public recipe has a **Download PDF** button. It creates a branded, printable A4 PDF on demand from the same current recipe and allergen-review records as the page. No pre-generated files, server packages or external PDF service are needed. Longer recipes continue on additional pages. Print recipe is still available.
+
+The PDF engine and fonts are pinned and self-hosted under `assets/recipe-pdf/`; licences are included. Run `node tests/recipe-pdf.cjs` (requires Poppler) to exercise short/long exports, fractions and allergen states.

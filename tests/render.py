@@ -54,8 +54,10 @@ with tempfile.TemporaryDirectory() as directory:
     html,page=render('recipe.php',{'slug':'pasta'}); assert page.checks==2 and 'id="method"' in html and 'Print recipe' in html
     seasoning = dict(fixtures[0],ingredients=['## Sauce','Salt and black pepper','2 tomatoes','Black pepper','1 tbsp olive oil'])
     html,page=render('recipe.php',{'slug':'pasta'},recipes=[seasoning])
+    assert 'data-recipe-pdf hidden' in html and 'recipe-pdf-data' in html
+    assert r'Pasta \u003Cscript\u003E' in html
     assert page.checks==4 and '"recipeIngredient":["Salt and black pepper","2 tomatoes","Black pepper","1 tbsp olive oil"]' in html
-    html,page=render('recipe.php',{'slug':'missing'}); assert '404 / Missing recipe' in html
+    html,page=render('recipe.php',{'slug':'missing'}); assert '404 / Missing recipe' in html and 'recipe-pdf-data' not in html
     html,page=render('admin.php'); assert 'name="password"' in html and 'name="ingredients"' not in html
     html,page=render('admin.php',admin=True); assert 'name="ingredients"' in html and 'Publish recipe' in html
     html,page=render('admin.php',{'edit':'a'},admin=True); assert 'Save changes' in html and 'Edit recipe' in html

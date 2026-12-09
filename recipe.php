@@ -63,6 +63,34 @@ if ($recipe) {
         'totalTime' => 'PT' . total_time($recipe) . 'M',
         'url' => 'https://youbatterbelieveit.co.uk' . recipe_url($recipe),
     ];
+    $pdfAllergens = [];
+    foreach (allergen_states() as $state => $heading) {
+        $names = array_keys(array_filter($review, static fn($value) => $value === $state));
+        if ($names) $pdfAllergens[$heading] = implode(', ', array_map(static fn($name) => $allergenLabels[$name], $names));
+    }
+    if ($review && ($unknown = array_diff_key($allergenLabels, $review))) {
+        $pdfAllergens['Not reviewed'] = implode(', ', $unknown);
+    }
+    $recipePdf = [
+        'title' => (string) ($recipe['title'] ?? ''),
+        'summary' => (string) ($recipe['summary'] ?? ''),
+        'category' => (string) ($recipe['category'] ?? 'Recipe'),
+        'ingredients' => array_map(static fn($i) => [
+            'text' => $isIngredientHeading($ingredientLines, $i)
+                ? rtrim(preg_replace('/^##\s*/', '', trim((string) $ingredientLines[$i])), ':')
+                : (string) $ingredientLines[$i],
+            'heading' => $isIngredientHeading($ingredientLines, $i),
+        ], array_keys($ingredientLines)),
+        'method' => array_values($recipe['method'] ?? []),
+        'notes' => (string) ($recipe['notes'] ?? ''),
+        'prep' => (int) ($recipe['prep_minutes'] ?? 0),
+        'cook' => (int) ($recipe['cook_minutes'] ?? 0),
+        'total' => total_time($recipe),
+        'serves' => (string) ($recipe['servings'] ?? ''),
+        'allergens' => (object) $pdfAllergens,
+        'reviewed' => (bool) $review,
+        'url' => $recipeSchema['url'],
+    ];
     if (!empty($recipe['image'])) {
         $image = (string) $recipe['image'];
         if (str_starts_with($image, '/') && !str_starts_with($image, '//')) $recipeSchema['image'] = 'https://youbatterbelieveit.co.uk' . $image;
@@ -77,7 +105,7 @@ if ($recipe) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707">
 <title><?= $recipe ? h($recipe['title'] ?? '') . ' | ' . h($siteName) : 'Recipe not found | ' . h($siteName) ?></title>
 <meta name="description" content="<?= h($recipe['summary'] ?? 'Recipe from Elixir Recipes') ?>">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=5-diet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=6-recipe-pdf">
 <?php if ($recipeSchema): ?><link rel="canonical" href="<?= h($recipeSchema['url']) ?>"><script type="application/ld+json"><?= json_encode($recipeSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?></script><?php endif; ?>
 </head>
 <body>
@@ -90,7 +118,7 @@ if ($recipe) {
 <article class="recipe-page">
 <header class="print-brand-header shell"><img src="/assets/elixir-recipes-logo.webp" alt="You Batter Believe It, Elixir Recipes" width="220" height="110"></header>
 <section class="recipe-hero shell">
-<div class="recipe-hero-copy reveal"><p class="eyebrow"><span></span> <?= h($recipe['category'] ?? 'Recipe') ?></p><h1><?= h($recipe['title'] ?? '') ?></h1><p class="hero-lead"><?= h($recipe['summary'] ?? '') ?></p><?php if (is_admin()): ?><div class="hero-actions"><a class="button button-primary" href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit this recipe</a><a class="button button-ghost" href="/admin.php">Manage all recipes</a></div><?php endif; ?><div class="hero-actions recipe-tools"><a class="button button-primary" href="#ingredients">Jump to ingredients <span aria-hidden="true">↓</span></a><a class="button button-ghost" href="#method">Method</a><a class="button button-ghost" href="#allergen-info">Allergens</a><button type="button" class="button button-ghost" data-cook-mode aria-pressed="false" hidden>Cook mode</button><button class="button button-ghost print-recipe" type="button" hidden>Print recipe</button></div><div class="recipe-meta"><div><span>Prep</span><strong><?= (int) ($recipe['prep_minutes'] ?? 0) ?> min</strong></div><div><span>Cook</span><strong><?= (int) ($recipe['cook_minutes'] ?? 0) ?> min</strong></div><div><span>Total</span><strong><?= total_time($recipe) ?> min</strong></div><div><span>Serves</span><strong><?= h((string) ($recipe['servings'] ?? '')) ?></strong></div></div></div>
+<div class="recipe-hero-copy reveal"><p class="eyebrow"><span></span> <?= h($recipe['category'] ?? 'Recipe') ?></p><h1><?= h($recipe['title'] ?? '') ?></h1><p class="hero-lead"><?= h($recipe['summary'] ?? '') ?></p><?php if (is_admin()): ?><div class="hero-actions"><a class="button button-primary" href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit this recipe</a><a class="button button-ghost" href="/admin.php">Manage all recipes</a></div><?php endif; ?><div class="hero-actions recipe-tools"><button type="button" class="button button-primary" data-recipe-pdf hidden>Download PDF <span aria-hidden="true">↓</span></button><a class="button button-primary" href="#ingredients">Jump to ingredients <span aria-hidden="true">↓</span></a><a class="button button-ghost" href="#method">Method</a><a class="button button-ghost" href="#allergen-info">Allergens</a><button type="button" class="button button-ghost" data-cook-mode aria-pressed="false" hidden>Cook mode</button><button class="button button-ghost print-recipe" type="button" hidden>Print recipe</button></div><p class="recipe-pdf-status" role="status" data-recipe-pdf-status hidden></p><div class="recipe-meta"><div><span>Prep</span><strong><?= (int) ($recipe['prep_minutes'] ?? 0) ?> min</strong></div><div><span>Cook</span><strong><?= (int) ($recipe['cook_minutes'] ?? 0) ?> min</strong></div><div><span>Total</span><strong><?= total_time($recipe) ?> min</strong></div><div><span>Serves</span><strong><?= h((string) ($recipe['servings'] ?? '')) ?></strong></div></div></div>
 <div class="recipe-hero-image reveal"><?php if (!empty($recipe['image'])): ?><img src="<?= h($recipe['image']) ?>" alt="<?= h($recipe['title'] ?? '') ?>"><?php else: ?><div class="recipe-placeholder large"><span>✦</span></div><?php endif; ?></div>
 </section>
 <section id="allergen-info" class="recipe-allergens shell" aria-labelledby="allergen-heading">
@@ -117,6 +145,8 @@ if ($recipe) {
 </section>
 <footer class="print-brand-footer shell"><p>You Batter Believe It by We Are Elixir</p><p>Find more at <a href="https://youbatterbelieveit.co.uk/">https://youbatterbelieveit.co.uk/</a></p></footer>
 </article>
+<script type="application/json" id="recipe-pdf-data"><?= json_encode($recipePdf, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+<script src="/assets/recipe-pdf/download.js?v=1" defer></script>
 <?php endif; ?>
 </main>
 <?php require __DIR__ . '/site-footer.php'; ?><script src="/script.js?v=3-cook"></script>
