@@ -176,3 +176,7 @@ label.diet-pill{display:inline-flex;align-items:center;gap:5px;border-radius:24p
 
 .recipe-result-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 8px;min-height:44px}
 .recipe-library-band .recipe-result-meta .results-count{margin:0}
+
+.recipe-pdf-status { color: var(--muted); font-size: .9rem; margin: 8px 0 0; }
+[data-recipe-pdf][hidden] { display: none; }
+@media print { .recipe-pdf-status { display: none !important; } }
