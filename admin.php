@@ -111,11 +111,20 @@ if (isset($_GET['deleted'])) $message = 'Recipe deleted.';
 $edit = is_admin() && !empty($_GET['edit']) ? recipe_by_id((string) $_GET['edit']) : null;
 $recipes = is_admin() ? load_recipes() : [];
 usort($recipes, static fn($a, $b) => strcmp((string) ($b['updated_at'] ?? ''), (string) ($a['updated_at'] ?? '')));
+$lookup = is_string($_GET['lookup'] ?? null) ? mb_substr(trim($_GET['lookup']),0,120) : '';
+$matches = $lookup === '' ? $recipes : array_filter($recipes, static fn(array $r) =>
+    mb_stripos(($r['title'] ?? '').' '.($r['category'] ?? ''), $lookup) !== false);
+$listPages = max(1,(int)ceil(count($matches)/20));
+$listPage = min($listPages,max(1,(int)($_GET['list_page'] ?? 1)));
+$listItems = array_slice($matches,($listPage-1)*20,20);
+$listLink = static fn(int $n) => '/admin.php?'.http_build_query(['lookup'=>$lookup,'list_page'=>$n]).'#manage';
 $browseOptions = recipe_browse_options();
 $reviewStates = $edit ? allergen_review($edit) : [];
 $reviewDiet = $edit ? recipe_diet_review($edit) : '';
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707"><title>Recipe Admin | Elixir Recipes</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=5-diet"></head><body class="admin-body"><a class="skip-link" href="#main-content">Skip to main content</a>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0d241e"><title>Recipe Admin | You Batter Believe It</title><link rel="icon" href="/assets/batterex.webp" type="image/webp">
+<link rel="preload" href="/assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=20261213-kitchen"></head><body class="admin-body"><a class="skip-link" href="#main-content">Skip to main content</a>
 <?php require __DIR__ . '/site-header.php'; ?>
 <main id="main-content" class="admin-main shell">
 <?php if (!admin_configured()): ?>
@@ -123,7 +132,7 @@ $reviewDiet = $edit ? recipe_diet_review($edit) : '';
 <?php elseif (!is_admin()): ?>
 <section class="admin-login"><p class="eyebrow"><span></span> Recipe admin</p><h1>Welcome back, <span class="rainbow-text">chef.</span></h1><p>Sign in to add, edit or remove recipes.</p><?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif; ?><form method="post" class="login-form"><input type="hidden" name="action" value="login"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><label><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label><button class="button button-primary" type="submit">Sign in</button></form></section>
 <?php else: ?>
-<div class="admin-heading"><div><p class="section-number">Recipe manager</p><h1><?= $edit ? 'Edit recipe' : 'Add a new recipe' ?></h1><a class="button button-ghost" href="/bulk-import.php">Bulk Import Recipes</a><p>Choose a dish type, then add the ingredients and method.</p></div><?php if ($edit): ?><a class="button button-ghost" href="/admin.php">Cancel edit</a><?php endif; ?></div>
+<div class="admin-heading"><div><p class="section-number">Recipe manager</p><h1><?= $edit ? 'Edit recipe' : 'Add a new recipe' ?></h1><a class="button button-ghost" href="/bulk-import.php">Bulk Import Recipes</a> <a class="button button-ghost" href="#manage">Find a recipe to edit</a></div><?php if ($edit): ?><a class="button button-ghost" href="/admin.php">Cancel edit</a><?php endif; ?></div>
 <?php if ($message): ?><div class="alert success"><?= h($message) ?></div><?php endif; ?><?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif; ?>
 <div class="admin-grid">
 <form class="recipe-form" method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="save"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= h($edit['id'] ?? '') ?>">
@@ -131,7 +140,7 @@ $reviewDiet = $edit ? recipe_diet_review($edit) : '';
 <label><span>Dish type</span><select name="category" required><?php foreach ($browseOptions['category'] as $item): ?><option value="<?= h($item) ?>" <?= ($edit['category'] ?? 'Main course') === $item ? 'selected' : '' ?>><?= h($item) ?></option><?php endforeach; ?></select></label>
 </div></div>
 <div class="form-section"><p class="card-kicker">Timing</p><div class="field-grid thirds"><label><span>Prep minutes</span><input type="number" min="0" name="prep_minutes" value="<?= h((string) ($edit['prep_minutes'] ?? 10)) ?>"></label><label><span>Cook minutes</span><input type="number" min="0" name="cook_minutes" value="<?= h((string) ($edit['cook_minutes'] ?? 20)) ?>"></label><label><span>Servings</span><input type="number" min="1" name="servings" value="<?= h((string) ($edit['servings'] ?? 4)) ?>"></label></div></div>
-<div class="form-section"><p class="card-kicker">The good stuff</p><label><span>Ingredients, one per line</span><textarea name="ingredients" rows="10" required placeholder="250g flour&#10;2 eggs&#10;200ml milk"><?= h(implode("\n", $edit['ingredients'] ?? [])) ?></textarea></label><label><span>Method, one step per line</span><textarea name="method" rows="10" required placeholder="Heat the oven to 180°C.&#10;Mix the dry ingredients.&#10;Bake until golden."><?= h(implode("\n", $edit['method'] ?? [])) ?></textarea></label><label><span>Cook's note</span><textarea name="notes" rows="4"><?= h($edit['notes'] ?? '') ?></textarea></label></div>
+<div class="form-section"><p class="card-kicker">Ingredients and method</p><label><span>Ingredients, one per line</span><textarea name="ingredients" rows="10" required placeholder="250g flour&#10;2 eggs&#10;200ml milk"><?= h(implode("\n", $edit['ingredients'] ?? [])) ?></textarea></label><label><span>Method, one step per line</span><textarea name="method" rows="10" required placeholder="Heat the oven to 180°C.&#10;Mix the dry ingredients.&#10;Bake until golden."><?= h(implode("\n", $edit['method'] ?? [])) ?></textarea></label><label><span>Cook's note</span><textarea name="notes" rows="4"><?= h($edit['notes'] ?? '') ?></textarea></label></div>
 <div class="form-section allergen-admin">
   <p class="card-kicker">Allergen review</p>
   <h2>Review the listed ingredients</h2>
@@ -158,9 +167,27 @@ $reviewDiet = $edit ? recipe_diet_review($edit) : '';
 <div class="form-section"><p class="card-kicker">Picture</p><label class="upload-field"><span>Recipe image</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WebP. Maximum 8 MB.</small></label><?php if (!empty($edit['image'])): ?><img class="admin-image-preview" src="<?= h($edit['image']) ?>" alt="Current recipe image"><?php endif; ?></div>
 <button class="button button-primary" type="submit"><?= $edit ? 'Save changes' : 'Publish recipe' ?> <span aria-hidden="true">↗</span></button>
 </form>
-<aside class="recipe-list"><div class="recipe-list-head"><p class="card-kicker">Your recipe book</p><strong><?= count($recipes) ?> recipe<?= count($recipes) === 1 ? '' : 's' ?></strong></div><?php if (!$recipes): ?><p class="muted-copy">Nothing here yet. Your first recipe will appear here after you publish it.</p><?php endif; ?><?php foreach ($recipes as $recipe): ?><div class="admin-recipe-card"><?php if (!empty($recipe['image'])): ?><img src="<?= h($recipe['image']) ?>" alt="" loading="lazy"><?php else: ?><span class="mini-placeholder">✦</span><?php endif; ?><div><small><?= h($recipe['category'] ?? 'Recipe') ?></small><strong><?= h($recipe['title'] ?? '') ?></strong><div class="admin-recipe-actions"><a href="<?= h(recipe_url($recipe)) ?>">View</a><a href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit</a><form method="post" onsubmit="return confirm('Delete this recipe?');"><input type="hidden" name="action" value="delete"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= h($recipe['id'] ?? '') ?>"><button type="submit">Delete</button></form></div></div></div><?php endforeach; ?></aside>
+<aside class="recipe-list" id="manage">
+    <div class="recipe-list-head"><h2>Your recipe book</h2><p><?=number_format(count($matches))?> <?=count($matches)===1?'recipe':'recipes'?><?= $lookup!==''?' found':'' ?></p></div>
+    <form class="admin-find" action="/admin.php#manage" method="get">
+        <label for="lookup">Title or dish type</label>
+        <div class="quick-search">
+            <input type="search" id="lookup" name="lookup" value="<?=h($lookup)?>" maxlength="120">
+            <button class="button button-primary">Find</button>
+        </div>
+    </form>
+    <?php if ($lookup!==''): ?><a class="text-link" href="/admin.php#manage">Clear search</a><?php endif; ?>
+    <?php if (!$matches): ?><p>No recipes to show.</p><?php endif; ?>
+    <?php foreach ($listItems as $recipe): ?>
+    <div class="admin-recipe-card"><?php if (!empty($recipe['image'])): ?><img src="<?= h($recipe['image']) ?>" alt="" loading="lazy"><?php else: ?><?php kitchen_art($recipe); ?><?php endif; ?><div><small><?= h($recipe['category'] ?? 'Recipe') ?></small><strong><?= h($recipe['title'] ?? '') ?></strong><div class="admin-recipe-actions"><a href="<?= h(recipe_url($recipe)) ?>">View</a><a href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit</a><form method="post" onsubmit="return confirm('Delete this recipe?');"><input type="hidden" name="action" value="delete"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= h($recipe['id'] ?? '') ?>"><button type="submit">Delete</button></form></div></div></div><?php endforeach; ?>
+    <?php if ($listPages>1): ?><nav class="recipe-pages" aria-label="Manage recipe pages">
+        <?php if ($listPage>1): ?><a href="<?=h($listLink($listPage-1))?>">Previous</a><?php endif; ?>
+        <span><?=$listPage?> of <?=$listPages?></span>
+        <?php if ($listPage<$listPages): ?><a href="<?=h($listLink($listPage+1))?>">Next</a><?php endif; ?>
+    </nav><?php endif; ?>
+</aside>
 </div>
 <?php endif; ?>
-</main><?php require __DIR__ . '/site-footer.php'; ?><script src="/script.js?v=2"></script></body></html>
+</main><?php require __DIR__ . '/site-footer.php'; ?><script src="/script.js?v=20261213-kitchen"></script></body></html>
 
 

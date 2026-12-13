@@ -135,7 +135,8 @@ window.addEventListener('hashchange', openRequestedFilters);
 // A search Enter submits Find; an ingredient Enter always submits Add, not a meal shortcut.
 const finder = document.getElementById('recipe-finder');
 if (finder) {
-  finder.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', (event) => {
+    if (event.target.form !== finder) return;
     if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return;
     const action = event.target.id === 'ingredient-entry' ? 'add' : (event.target.matches('[data-finder-search]') ? 'find' : '');
     const button = action && finder.querySelector('button:not([hidden])[value="' + action + '"]');
@@ -144,4 +145,87 @@ if (finder) {
       finder.requestSubmit(button);
     }
   });
+}
+
+// Favourites belong to this browser. Never store searches, reviews or filter choices.
+(() => {
+  const open = document.querySelector('[data-box-open]');
+  const dialog = document.querySelector('.recipe-box');
+  if (!open || !dialog?.showModal) return;
+  const key = 'ybb-favourites-v1';
+  const feedback = document.querySelector('.save-feedback');
+  const buttons = document.querySelectorAll('[data-save]');
+  let timer;
+  function read() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(key) || '[]');
+      return new Map(entries.filter(row => Array.isArray(row) && typeof row[0] === 'string'
+        && /^\/recipe\/[a-z0-9-]+$/.test(row[0]) && typeof row[1] === 'string'));
+    } catch { return new Map(); }
+  }
+  function refresh() {
+    const entries = read();
+    open.querySelector('span').textContent = entries.size || '';
+    buttons.forEach(button => {
+      const saved = entries.has(button.dataset.save);
+      button.hidden = false;
+      button.setAttribute('aria-pressed',String(saved));
+      button.querySelector('span').textContent = saved ? 'Saved' : 'Save';
+    });
+    const list = dialog.querySelector('ul');
+    list.replaceChildren();
+    dialog.querySelector('[data-empty]').hidden = entries.size !== 0;
+    for (const [url,title] of [...entries].reverse()) {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = title;
+      const remove = document.createElement('button');
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + title + ' from favourites');
+      remove.onclick = () => {
+        update(url, title, false);
+        (list.querySelector('button') || dialog.querySelector('button')).focus();
+      };
+      li.append(link,remove);
+      list.append(li);
+    }
+  }
+  function update(url,title,save) {
+    const entries = read();
+    if (save) entries.set(url,title);
+    else entries.delete(url);
+    try {
+      localStorage.setItem(key,JSON.stringify([...entries]));
+      feedback.textContent = save ? 'Saved to favourites' : 'Removed from favourites';
+      refresh();
+    } catch { feedback.textContent = 'Your browser could not save this change.'; }
+    clearTimeout(timer);
+    timer = setTimeout(() => feedback.textContent = '',2200);
+  }
+  buttons.forEach(button=>button.onclick=()=>{
+    update(button.dataset.save,button.dataset.title,button.getAttribute('aria-pressed')!=='true');
+  });
+  open.hidden = false;
+  open.onclick = () => {
+    refresh();
+    dialog.showModal();
+  };
+  dialog.addEventListener('close',()=>{
+    if (toggle && !nav.classList.contains('open') && matchMedia('(max-width:800px)').matches) toggle.focus();
+  });
+  addEventListener('storage',refresh);
+  addEventListener('pageshow',refresh);
+  refresh();
+})();
+
+// Protect unfinished edits when using the search or moving between pages.
+const editor = document.querySelector('.recipe-form');
+if (editor) {
+  const warn = event => {
+    event.preventDefault();
+    event.returnValue = true;
+  };
+  editor.addEventListener('input', () => window.addEventListener('beforeunload', warn));
+  editor.addEventListener('submit', () => window.removeEventListener('beforeunload', warn));
 }

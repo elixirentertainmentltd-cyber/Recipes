@@ -155,69 +155,54 @@ $pageLink = static function (int $n) use ($q, $browse, $time, $sort, $avoid, $ex
 $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Elixir Recipes. Good food, brighter days. Find recipes by ingredient, dish type or cooking time, and read recipe allergen notes.">
-  <meta name="theme-color" content="#070707">
+  <meta name="theme-color" content="#0d241e">
   <title><?= h($siteName) ?> | You Batter Believe It</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=8-recipe-library">
+  <link rel="icon" href="/assets/batterex.webp" type="image/webp">
+<link rel="preload" href="/assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=20261213-kitchen">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="scroll-progress" aria-hidden="true"></div>
-<?php require __DIR__ . '/site-header.php'; ?>
+<?php $onRecipeIndex = true; require __DIR__ . '/site-header.php'; ?>
 
 <main id="main-content">
-  <section class="hero shell">
+  <section class="hero">
     <div class="hero-copy reveal">
-      <p class="eyebrow"><span></span> Good food. Brighter days.</p>
-      <h1>You batter <span class="rainbow-text">believe it.</span></h1>
-      <p class="hero-lead">A colourful corner for recipes worth making again. Search by ingredient, find a quick tea, or check written allergen information before you cook.</p>
+      <p class="eyebrow"><span></span> The Elixir recipe book</p>
+      <h1>You batter <em>believe it.</em></h1>
+      <p class="hero-lead">Find a recipe for what’s in the cupboard, how much time you have or what you fancy tonight.</p>
       <div class="hero-actions">
         <a class="button button-primary" href="#recipes">Find a recipe <span aria-hidden="true">↓</span></a>
-        <a class="text-link" href="#allergy-filters">Allergy options <span aria-hidden="true">→</span></a>
-      </div>
-      <ul class="hero-principles">
-        <li><a href="/?browse=category%3ADinner#recipes">Dinner</a></li>
-        <li><a href="/?browse=category%3ABaking#recipes">Baking</a></li>
-        <li><a href="/?browse=category%3ADessert#recipes">Desserts</a></li>
-        <li><a href="/?browse=category%3ABreakfast#recipes">Breakfast</a></li>
-      </ul>
-    </div>
-    <div class="hero-stage reveal">
-      <?php if ($featured): ?>
-      <a class="featured-recipe<?= empty($featured['image']) ? ' featured-text-only' : '' ?>" href="<?= h(recipe_url($featured)) ?>">
-        <?php if (!empty($featured['image'])): ?><div class="featured-media"><img src="<?= h($featured['image']) ?>" alt="" fetchpriority="high"></div><?php endif; ?>
-        <div class="featured-copy"><p class="card-kicker"><?= $usingAllergies ? 'From your filtered results' : 'From the recipe book' ?></p><h2><?= h($featured['title'] ?? '') ?></h2><p><?= total_time($featured) ?> min · <?= h($featured['category'] ?? 'Recipe') ?></p><span class="text-link">Make this <span aria-hidden="true">↗</span></span></div>
-      </a>
-      <?php else: ?>
-      <div class="recipe-book-cover"><p class="card-kicker">The Elixir recipe book</p><img src="/assets/elixir-recipes-logo.webp" alt="You Batter Believe It, Elixir Recipes" width="220" height="110"><p>Everyday favourites.<br>A little kitchen magic.</p><a class="text-link" href="#browse">Find your next favourite <span aria-hidden="true">↓</span></a></div>
-      <?php endif; ?>
-    </div>
-  </section>
-
-  <section class="statement-band" id="about">
-    <div class="shell statement-layout reveal">
-      <p class="section-number">01 / The recipe book</p>
-      <div>
-        <h2>Food should feel <span class="rainbow-text">fun to make.</span></h2>
-        <p>This is the Elixir recipe book. No clutter, no life story before the ingredients, just good food, clear steps and a much easier way to browse what you fancy.</p>
+        <a class="text-link" href="#allergy-filters">Allergy options</a>
       </div>
     </div>
+    <div class="hero-stage recipe-book-cover">
+      <img src="/assets/batterex-kitchen.webp" fetchpriority="high" alt="Batterex whisking batter in a sunny kitchen" width="1302" height="868">
+    </div>
   </section>
-
   <section class="recipe-library-band" id="recipes"><div class="recipes-section shell" id="recipe-results" tabindex="-1">
     <div class="section-intro reveal" id="browse">
-      <p class="section-number">The recipe book</p>
-      <h2>Find your next recipe</h2>
+      <h2>What’s cooking?</h2>
+      <?php if ($featured): ?>
+        <a class="featured-recipe" href="<?=h(recipe_url($featured))?>">
+          <span class="card-kicker"><?= $refined ? 'First match' : 'Recipe pick' ?></span>
+          <span><?=h($featured['title'] ?? '')?> →</span>
+        </a>
+      <?php endif; ?>
     </div>
 
     <div class="recipe-library-tools">
+      <div class="quick-search">
+        <label for="recipe-query" class="visually-hidden">Search recipes</label>
+        <input type="search" name="q" form="recipe-finder" id="recipe-query" data-finder-search maxlength="120" value="<?=h($q)?>" placeholder="Search by dish or ingredient">
+        <button type="submit" form="recipe-finder" name="finder_action" value="find" class="button button-primary">Search</button>
+      </div>
       <div class="meal-shortcuts" role="group" aria-label="Quick recipe searches">
         <button type="submit" form="recipe-finder" name="finder_action" value="quick-dinner" <?= $browseValue === 'Dinner' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Dinner</button>
         <button type="submit" form="recipe-finder" name="finder_action" value="quick-lunch" <?= $browseValue === 'Lunch' ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>Lunch</button>
@@ -225,12 +210,11 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
       </div>
     </div>
     <details class="finder-drawer" id="finder-drawer" <?= ($_GET['finder_open'] ?? '') === '1' ? 'open' : '' ?>>
-      <summary><span>Search &amp; filters<?php $selectedCount = count($diets) + count($avoid) + count($excludeTerms); if ($selectedCount): ?> <span class="selected-filters-count"><?= $selectedCount ?></span><?php endif; ?></span><span class="finder-drawer-icon" aria-hidden="true"></span></summary>
+      <summary><span>Dish type, time &amp; dietary filters<?php $selectedCount = count($diets) + count($avoid) + count($excludeTerms); if ($selectedCount): ?> <span class="selected-filters-count"><?= $selectedCount ?></span><?php endif; ?></span><span class="finder-drawer-icon" aria-hidden="true"></span></summary>
     <form class="recipe-filters" method="post" action="/#recipes" id="recipe-finder">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <button hidden type="submit" name="finder_action" value="find">Submit recipe search</button>
 
-      <label class="search-field"><span>Search recipes</span><input type="search" name="q" data-finder-search maxlength="120" value="<?= h($q) ?>" placeholder="Try chicken traybake or chickpeas"></label>
       <label><span>Dish type</span><select name="browse"><option value="">Any dish type</option><?php foreach ($browseOptions['category'] as $item): $value = 'category:' . $item; ?><option value="<?= h($value) ?>" <?= $browse === $value ? 'selected' : '' ?>><?= h($item) ?></option><?php endforeach; ?></select></label>
       <label><span>Total time</span><select name="time"><option value="">Any time</option><?php foreach ($timeOptions as $v => $label): ?><option value="<?= h((string)$v) ?>" <?= $time === (string)$v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
       <label><span>Sort by</span><select name="sort"><?php foreach ($sortOptions as $v => $label): ?><option value="<?= h($v) ?>" <?= $sort === $v ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
@@ -289,8 +273,11 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
       <div class="recipe-grid">
       <?php foreach ($visibleRecipes as $recipe): ?>
         <article class="recipe-card">
+          <?php save_control($recipe); ?>
           <?php if (!empty($recipe['image'])): ?>
             <a class="recipe-card-media" href="<?= h(recipe_url($recipe)) ?>" tabindex="-1" aria-hidden="true"><img src="<?= h($recipe['image']) ?>" alt="" loading="lazy"></a>
+          <?php else: ?>
+            <a class="recipe-card-media" href="<?=h(recipe_url($recipe))?>" tabindex="-1" aria-hidden="true"><?php kitchen_art($recipe); ?></a>
           <?php endif; ?>
           <div class="recipe-card-body">
             <p class="recipe-card-meta"><span class="recipe-kind"><?= h($recipe['category'] ?? 'Recipe') ?></span><span><?= total_time($recipe) ?> min · <?= h((string) ($recipe['servings'] ?? '')) ?> servings</span></p>
@@ -318,15 +305,13 @@ $siteName = (string) (config()['site_name'] ?? 'Elixir Recipes');
     <?php endif; ?>
   </div></section>
 
-  <section class="mascot-intro shell" aria-labelledby="batterex-title"><img src="/assets/batterex.webp" alt="Batterex holding a mixing bowl and whisk" width="600" height="681" loading="lazy"><div><p class="section-number">A little kitchen company</p><h2 id="batterex-title">Meet <span class="rainbow-text">Batterex.</span></h2><p>The mascot of You Batter Believe It. With a mixing bowl, a whisk and a splash of colour, Batterex brings the fun of making something to the Elixir recipe book.</p><a class="text-link" href="#recipes">Back to the recipe book <span aria-hidden="true">↑</span></a></div></section>
+  <section class="mascot-intro shell" id="about" aria-labelledby="batterex-title"><img src="/assets/batterex.webp" alt="Batterex holding a mixing bowl and whisk" width="600" height="681" loading="lazy"><div><p class="section-number">About You Batter Believe It</p><h2 id="batterex-title">Meet <span class="rainbow-text">Batterex.</span></h2><p>Batterex is the face of our recipe book. Tick off ingredients as you go, follow one step at a time in cook mode or download a recipe to print for your kitchen.</p><a class="text-link" href="#recipes">Back to the recipe book <span aria-hidden="true">↑</span></a></div></section>
 
-  <section class="cta-band">
-    <div class="shell cta-layout reveal"><div><p class="section-number">03 / Keep cooking</p><h2>Got another favourite?</h2><p>Add it to the Elixir recipe book, choose its dish type, then it is instantly ready to browse.</p></div><a class="button button-light" href="/admin.php">Add a recipe <span aria-hidden="true">↗</span></a></div>
-  </section>
+  <?php if (is_admin()): ?><section class="cta-band"><a class="button button-light" href="/admin.php">Add a recipe</a></section><?php endif; ?>
 </main>
 
 <?php require __DIR__ . '/site-footer.php'; ?>
-<script src="/script.js?v=6-recipe-library"></script>
+<script src="/script.js?v=20261213-kitchen"></script>
 </body>
 </html>
 
