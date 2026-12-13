@@ -100,12 +100,14 @@ if ($recipe) {
 
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070707">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0d241e">
 <title><?= $recipe ? h($recipe['title'] ?? '') . ' | ' . h($siteName) : 'Recipe not found | ' . h($siteName) ?></title>
 <meta name="description" content="<?= h($recipe['summary'] ?? 'Recipe from Elixir Recipes') ?>">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=6-recipe-pdf">
+<link rel="icon" href="/assets/batterex.webp" type="image/webp">
+<link rel="preload" href="/assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=20261213-kitchen">
 <?php if ($recipeSchema): ?><link rel="canonical" href="<?= h($recipeSchema['url']) ?>"><script type="application/ld+json"><?= json_encode($recipeSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?></script><?php endif; ?>
 </head>
 <body>
@@ -113,13 +115,14 @@ if ($recipe) {
 <?php require __DIR__ . '/site-header.php'; ?>
 <main id="main-content">
 <?php if (!$recipe): ?>
-<section class="not-found shell"><p class="eyebrow"><span></span> 404 / Missing recipe</p><h1>This one has <span class="rainbow-text">gone walkies.</span></h1><p>That recipe does not exist, or it has been removed.</p><a class="button button-primary" href="/">Back to recipes</a></section>
+<section class="not-found shell"><p class="eyebrow"><span></span> 404 / Missing recipe</p><h1>Recipe not found</h1><p>That recipe does not exist, or it has been removed.</p><a class="button button-primary" href="/">Back to recipes</a></section>
 <?php else: ?>
 <article class="recipe-page">
+<div class="shell return"><a href="/#recipes">← Recipe book</a></div>
 <header class="print-brand-header shell"><img src="/assets/elixir-recipes-logo.webp" alt="You Batter Believe It, Elixir Recipes" width="220" height="110"></header>
 <section class="recipe-hero shell">
-<div class="recipe-hero-copy reveal"><p class="eyebrow"><span></span> <?= h($recipe['category'] ?? 'Recipe') ?></p><h1><?= h($recipe['title'] ?? '') ?></h1><p class="hero-lead"><?= h($recipe['summary'] ?? '') ?></p><?php if (is_admin()): ?><div class="hero-actions"><a class="button button-primary" href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit this recipe</a><a class="button button-ghost" href="/admin.php">Manage all recipes</a></div><?php endif; ?><div class="hero-actions recipe-tools"><button type="button" class="button button-primary" data-recipe-pdf hidden>Download PDF <span aria-hidden="true">↓</span></button><a class="button button-primary" href="#ingredients">Jump to ingredients <span aria-hidden="true">↓</span></a><a class="button button-ghost" href="#method">Method</a><a class="button button-ghost" href="#allergen-info">Allergens</a><button type="button" class="button button-ghost" data-cook-mode aria-pressed="false" hidden>Cook mode</button><button class="button button-ghost print-recipe" type="button" hidden>Print recipe</button></div><p class="recipe-pdf-status" role="status" data-recipe-pdf-status hidden></p><div class="recipe-meta"><div><span>Prep</span><strong><?= (int) ($recipe['prep_minutes'] ?? 0) ?> min</strong></div><div><span>Cook</span><strong><?= (int) ($recipe['cook_minutes'] ?? 0) ?> min</strong></div><div><span>Total</span><strong><?= total_time($recipe) ?> min</strong></div><div><span>Serves</span><strong><?= h((string) ($recipe['servings'] ?? '')) ?></strong></div></div></div>
-<div class="recipe-hero-image reveal"><?php if (!empty($recipe['image'])): ?><img src="<?= h($recipe['image']) ?>" alt="<?= h($recipe['title'] ?? '') ?>"><?php else: ?><div class="recipe-placeholder large"><span>✦</span></div><?php endif; ?></div>
+<div class="recipe-hero-copy reveal"><p class="eyebrow"><span></span> <?= h($recipe['category'] ?? 'Recipe') ?></p><h1><?= h($recipe['title'] ?? '') ?></h1><p class="hero-lead"><?= h($recipe['summary'] ?? '') ?></p><?php if (is_admin()): ?><div class="hero-actions"><a class="button button-primary" href="/admin.php?edit=<?= h($recipe['id'] ?? '') ?>">Edit this recipe</a><a class="button button-ghost" href="/admin.php">Manage all recipes</a></div><?php endif; ?><div class="hero-actions recipe-tools"><?php save_control($recipe); ?><button type="button" class="button button-primary" data-recipe-pdf hidden>Download PDF <span aria-hidden="true">↓</span></button><a class="button button-primary" href="#ingredients">Jump to ingredients <span aria-hidden="true">↓</span></a><a class="button button-ghost" href="#method">Method</a><a class="button button-ghost" href="#allergen-info">Allergens</a><button type="button" class="button button-ghost" data-cook-mode aria-pressed="false" hidden>Cook mode</button><button class="button button-ghost print-recipe" type="button" hidden>Print recipe</button></div><p class="recipe-pdf-status" role="status" data-recipe-pdf-status hidden></p><div class="recipe-meta"><div><span>Prep</span><strong><?= (int) ($recipe['prep_minutes'] ?? 0) ?> min</strong></div><div><span>Cook</span><strong><?= (int) ($recipe['cook_minutes'] ?? 0) ?> min</strong></div><div><span>Total</span><strong><?= total_time($recipe) ?> min</strong></div><div><span>Serves</span><strong><?= h((string) ($recipe['servings'] ?? '')) ?></strong></div></div></div>
+<div class="recipe-hero-image reveal"><?php if (!empty($recipe['image'])): ?><img src="<?= h($recipe['image']) ?>" alt="<?= h($recipe['title'] ?? '') ?>"><?php else: ?><?php kitchen_art($recipe); ?><?php endif; ?></div>
 </section>
 <section id="allergen-info" class="recipe-allergens shell" aria-labelledby="allergen-heading">
   <div class="allergen-card">
@@ -140,8 +143,8 @@ if ($recipe) {
   </div>
 </section>
 <section class="recipe-content shell">
-<aside class="ingredients-card reveal" id="ingredients"><p class="section-number">Ingredients</p><h2>What you need</h2><div class="checklist-tools" hidden><span data-ingredient-status role="status"></span><button class="ingredient-copy" type="button" hidden>Copy ingredients</button><button class="ingredient-reset" type="button" hidden>Reset checklist</button></div><ul><?php foreach ($ingredientLines as $ingredientIndex => $ingredient): ?><?php if ($isIngredientHeading($ingredientLines, $ingredientIndex)): ?><?php $heading = preg_replace('/^##\s*/', '', trim((string) $ingredient)); ?><li style="padding:24px 0 8px;border-bottom:0"><strong style="font-family:Manrope,sans-serif;font-size:1.08rem;letter-spacing:-.02em"><?= h(rtrim((string) $heading, ':')) ?></strong></li><?php else: ?><li><label class="ingredient-check"><input type="checkbox"><span><?= h($ingredient) ?></span></label></li><?php endif; ?><?php endforeach; ?></ul></aside>
-<div class="method-card reveal" id="method"><p class="section-number">Method</p><h2>Make it happen</h2><div class="cook-controls" hidden><p data-cook-status role="status"></p><div><button class="button button-ghost" type="button" data-cook-prev>Previous step</button><button class="button button-primary" type="button" data-cook-next>Next step</button><button class="button button-ghost" type="button" data-cook-exit>Show all steps</button></div></div><ol><?php foreach (($recipe['method'] ?? []) as $step): ?><li><span><?= h(str_pad((string) (($loopIndex ?? 0) + 1), 2, '0', STR_PAD_LEFT)) ?></span><p><?= h($step) ?></p></li><?php $loopIndex = ($loopIndex ?? 0) + 1; endforeach; ?></ol><?php if (!empty($recipe['notes'])): ?><div class="cook-note"><strong>Cook's note</strong><p><?= nl2br(h($recipe['notes'])) ?></p></div><?php endif; ?></div>
+<section class="ingredients-card reveal" id="ingredients" aria-label="Ingredients"><p class="section-number">Ingredients</p><h2>What you need</h2><div class="checklist-tools" hidden><span data-ingredient-status role="status"></span><button class="ingredient-copy" type="button" hidden>Copy ingredients</button><button class="ingredient-reset" type="button" hidden>Reset checklist</button></div><ul><?php foreach ($ingredientLines as $ingredientIndex => $ingredient): ?><?php if ($isIngredientHeading($ingredientLines, $ingredientIndex)): ?><?php $heading = preg_replace('/^##\s*/', '', trim((string) $ingredient)); ?><li style="padding:24px 0 8px;border-bottom:0"><strong style="font-family:Manrope,sans-serif;font-size:1.08rem;letter-spacing:-.02em"><?= h(rtrim((string) $heading, ':')) ?></strong></li><?php else: ?><li><label class="ingredient-check"><input type="checkbox"><span><?= h($ingredient) ?></span></label></li><?php endif; ?><?php endforeach; ?></ul></section>
+<div class="method-card reveal" id="method"><p class="section-number">Method</p><h2>How to make it</h2><div class="cook-controls" hidden><p data-cook-status role="status"></p><div><button class="button button-ghost" type="button" data-cook-prev>Previous step</button><button class="button button-primary" type="button" data-cook-next>Next step</button><button class="button button-ghost" type="button" data-cook-exit>Show all steps</button></div></div><ol><?php foreach (($recipe['method'] ?? []) as $step): ?><li><span><?= h(str_pad((string) (($loopIndex ?? 0) + 1), 2, '0', STR_PAD_LEFT)) ?></span><p><?= h($step) ?></p></li><?php $loopIndex = ($loopIndex ?? 0) + 1; endforeach; ?></ol><?php if (!empty($recipe['notes'])): ?><div class="cook-note"><strong>Cook's note</strong><p><?= nl2br(h($recipe['notes'])) ?></p></div><?php endif; ?></div>
 </section>
 <footer class="print-brand-footer shell"><p>You Batter Believe It by We Are Elixir</p><p>Find more at <a href="https://youbatterbelieveit.co.uk/">https://youbatterbelieveit.co.uk/</a></p></footer>
 </article>
@@ -149,7 +152,7 @@ if ($recipe) {
 <script src="/assets/recipe-pdf/download.js?v=2" defer></script>
 <?php endif; ?>
 </main>
-<?php require __DIR__ . '/site-footer.php'; ?><script src="/script.js?v=3-cook"></script>
+<?php require __DIR__ . '/site-footer.php'; ?><script src="/script.js?v=20261213-kitchen"></script>
 </body></html>
 
 

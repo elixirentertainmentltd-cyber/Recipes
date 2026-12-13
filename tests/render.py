@@ -44,6 +44,9 @@ with tempfile.TemporaryDirectory() as directory:
         assert 'class="tags-row"' not in html and 'class="shell tags-row"' not in html
         return html,page
     html,page=render('index.php'); assert page.cards==2 and 'Pasta &lt;script&gt;' in html
+    assert 'data-box-open' in html and 'data-save="/recipe/pasta"' in html and 'kitchen-art tint-' in html
+    html,page=render('index.php',recipes=[dict(fixtures[0],image='/uploads/dinner.webp')])
+    assert 'src="/uploads/dinner.webp"' in html and 'kitchen-art tint-' not in html
     for query in [{'q':'chocolate'},{'browse':'category:Baking'},{'q':'flour'},{'q':'pasta','browse':'category:Dinner'}]:
         html,page=render('index.php',query); assert page.cards==1,query
     for query in [{'tag':'Vegetarian'},{'browse':'cuisine:Italian'},{'browse':'occasion:Party food'}]:
@@ -61,6 +64,13 @@ with tempfile.TemporaryDirectory() as directory:
     html,page=render('admin.php'); assert 'name="password"' in html and 'name="ingredients"' not in html
     html,page=render('admin.php',admin=True); assert 'name="ingredients"' in html and 'Publish recipe' in html
     html,page=render('admin.php',{'edit':'a'},admin=True); assert 'Save changes' in html and 'Edit recipe' in html
+    cupboard=[dict(fixtures[0],id=str(i),slug='dish-'+str(i),title='Dish '+str(i)) for i in range(43)]
+    html,page=render('admin.php',admin=True,recipes=cupboard)
+    assert 'id="lookup"' in html and html.count('class="admin-recipe-card"')==20
+    html,page=render('admin.php',{'lookup':'dinner','list_page':'3'},admin=True,recipes=cupboard)
+    assert html.count('class="admin-recipe-card"')==3 and 'lookup=dinner&amp;list_page=2' in html
+    html,page=render('admin.php',{'lookup':'dish 41'},admin=True,recipes=cupboard)
+    assert html.count('class="admin-recipe-card"')==1 and '/admin.php?edit=41' in html
     html,page=render('admin.php',configured=False); assert 'Setup required' in html
     base = dict(fixtures[0], notes='Check every label.')
     def reviewed(row, states):
